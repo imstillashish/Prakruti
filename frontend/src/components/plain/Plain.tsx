@@ -12,6 +12,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 
 export function Answer({
   children,
@@ -68,19 +69,31 @@ export function More({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={id}
-        className="group flex min-h-11 items-center gap-2 text-[13px] font-medium text-foreground touch-manipulation"
+        className="group flex min-h-11 items-center gap-2 text-sm font-semibold text-foreground touch-manipulation"
       >
-        <span className="inline-block h-[5px] w-[5px] rounded-full bg-foreground/40 transition-colors group-hover:bg-foreground" />
         <span>{open ? 'Hide the working' : label}</span>
-        <span aria-hidden className="text-muted-foreground text-[12px]">
+        <span aria-hidden className="text-muted-foreground text-sm">
           {open ? '−' : '+'}
         </span>
       </button>
-      {open && (
-        <div id={id} className="animate-fade-in pt-4 pb-1">
-          {children}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            id={id}
+            initial="collapsed"
+            animate="expanded"
+            exit="collapsed"
+            variants={{
+              expanded: { height: 'auto', opacity: 1 },
+              collapsed: { height: 0, opacity: 0 },
+            }}
+            transition={{ type: 'spring', duration: 0.4, bounce: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="pt-4 pb-1">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
