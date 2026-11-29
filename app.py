@@ -563,7 +563,7 @@ def get_decision():
         return jsonify({"error": f"no decision records for city '{city}'"}), 404
 
     return jsonify({
-        "city": records[0]["datetime"] and city,
+        "city": city,
         "generated_at": meta.get("last_updated"),
         "engine_version": engine_version,
         "cycle": {

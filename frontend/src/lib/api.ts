@@ -1,6 +1,6 @@
 /**
  * Hybrid Weather AI - API Integration Layer
- * Connects Next.js Frontend to Flask Backend (http://localhost:5000/api)
+ * Connects Next.js Frontend to Flask Backend (http://localhost:5001/api)
  *
  * Provides core fetch functions:
  *   - getForecast(city?, lead_days?)
