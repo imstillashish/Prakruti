@@ -98,6 +98,34 @@ jobs:
                  "a leaderboard stratum has no rank-1 method"
           assert lb['tier'].notna().all(), "leaderboard row without a tier"
           print(f"OK: {len(lb)} leaderboard rows across {sorted(lb['board'].unique())}")
+          # Cycle coherence: every published file must describe the SAME grid.
+          # A downstream script that fails leaves its output from an older
+          # cycle, so the forecast advances while confidence/uncertainty stay
+          # stale. Comparing the covered (city, datetime) keys catches that.
+          def grid(path, cols=('city', 'datetime')):
+              f = pd.read_csv(path)
+              f['datetime'] = pd.to_datetime(f['datetime']).dt.strftime('%Y-%m-%d %H:%M:%S')
+              return set(map(tuple, f[list(cols)].itertuples(index=False, name=None)))
+          base = grid('outputs/hybrid_forecast.csv')
+          base_days = sorted({d for _, d in base})
+          for path in ('outputs/uncertainty.csv', 'outputs/confidence_scores.csv'):
+              other = grid(path)
+              assert other == base, (
+                  f"cycle mismatch: {path} covers a different grid than "
+                  f"hybrid_forecast. hybrid={len(base)} keys over {base_days[0]}..{base_days[-1]}, "
+                  f"{path}={len(other)} keys over "
+                  f"{sorted({d for _, d in other})[0]}..{sorted({d for _, d in other})[-1]}. "
+                  f"The snapshot would mix cycles."
+              )
+              print(f"OK: {path} matches the hybrid forecast grid ({len(other)} keys)")
+          # The published snapshot must be the cycle it claims to be.
+          state = json.load(open('outputs/cycle_state.json'))
+          meta = json.load(open('outputs/metadata.json'))
+          assert state['cycle_id'] == meta['last_updated'], (
+              f"cycle id {state['cycle_id']} does not match metadata {meta['last_updated']}"
+          )
+          assert not state.get('stale', False), "cycle state is marked stale"
+          print(f"OK: single coherent cycle {state['cycle_id']}")
           EOF
 
       - name: Commit refreshed data

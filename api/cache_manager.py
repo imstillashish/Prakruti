@@ -34,10 +34,18 @@ INTERIM_DIR = OUTPUTS_DIR / "interim"
 CITIES_CSV = DATA_DIR / "cities.csv"
 FORECAST_CURR_CSV = DATA_DIR / "forecast_current.csv"
 CLEAN_FC_CSV = INTERIM_DIR / "forecast_current_clean.csv"
+CLEAN_FH_CSV = INTERIM_DIR / "forecast_history_clean.csv"
+CLEAN_AH_CSV = INTERIM_DIR / "actual_history_clean.csv"
 WEIGHTS_CSV = OUTPUTS_DIR / "model_weights_lead.csv"
 BLENDED_CSV = OUTPUTS_DIR / "blended_forecast.csv"
 HYBRID_CSV = OUTPUTS_DIR / "hybrid_forecast.csv"
 METADATA_JSON = OUTPUTS_DIR / "metadata.json"
+
+# The raw history the daily refresh reads. Both are committed, so a cold
+# checkout can rebuild the interim history the downstream scripts need.
+HISTORY_FORECAST_CSV = DATA_DIR / "forecast_history.csv"
+HISTORY_ACTUAL_CSV = DATA_DIR / "actual_history.csv"
+STAMP = "%Y-%m-%d %H:%M:%S"
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 # Full Open-Meteo ids for every registered built-in model (ai/model_registry.py);
@@ -260,6 +268,52 @@ def run_preprocessing(df_raw):
     return df
 
 
+def ensure_history_interim():
+    """Materialize the interim history the downstream scripts read.
+
+    uncertainty.py, verify.py and benchmark.py all read
+    outputs/interim/forecast_history_clean.csv and actual_history_clean.csv.
+    Those paths are gitignored, so a cold checkout — which is exactly what the
+    daily refresh workflow starts from — has neither, and the whole downstream
+    stage used to die on the first one.
+
+    The committed data/forecast_history.csv and data/actual_history.csv carry
+    the same rows; this rebuilds the interim pair from them, with the same
+    rename and sort the pipeline applies. The result is row-for-row identical
+    to what ai/preprocessing.py writes.
+
+    ponytail: rebuilds the whole history each cold start. It costs a few
+    seconds once per process; cache it if the daily job ever gets slower.
+    """
+    if CLEAN_FH_CSV.exists() and CLEAN_AH_CSV.exists():
+        return
+
+    missing = [p for p in (HISTORY_FORECAST_CSV, HISTORY_ACTUAL_CSV) if not p.exists()]
+    if missing:
+        names = ", ".join(str(p) for p in missing)
+        raise FileNotFoundError(
+            f"Cannot rebuild interim history — raw history missing: {names}. "
+            "The committed data/forecast_history.csv and data/actual_history.csv "
+            "are required to regenerate the verification inputs."
+        )
+
+    print("[CacheManager] Rebuilding interim history from committed raw history...")
+    forecast = pd.read_csv(HISTORY_FORECAST_CSV)
+    forecast["datetime"] = pd.to_datetime(forecast["datetime"])
+    forecast["model"] = forecast["model"].map(MODEL_MAP)
+    forecast = forecast.sort_values(by=["city", "model", "datetime"]).reset_index(drop=True)
+
+    actual = pd.read_csv(HISTORY_ACTUAL_CSV)
+    actual["datetime"] = pd.to_datetime(actual["datetime"])
+    actual = actual.sort_values(by=["city", "datetime"]).reset_index(drop=True)
+
+    INTERIM_DIR.mkdir(parents=True, exist_ok=True)
+    forecast.to_csv(CLEAN_FH_CSV, index=False, date_format=STAMP)
+    actual.to_csv(CLEAN_AH_CSV, index=False, date_format=STAMP)
+    print(f"[CacheManager] Rebuilt {CLEAN_FH_CSV} ({len(forecast)} rows) "
+          f"and {CLEAN_AH_CSV} ({len(actual)} rows)")
+
+
 def run_adaptive_weighting():
     """
     Runs existing adaptive weighting from outputs/model_weights_lead.csv
@@ -404,11 +458,11 @@ def run_adaptive_weighting():
         df_hybrid.to_csv(HYBRID_CSV, index=False)
         print(f"[CacheManager] Saved fallback {HYBRID_CSV} ({len(df_hybrid)} rows)")
 
-    # Run downstream alerts and confidence updates if modules available
-    try:
-        run_downstream_updates()
-    except Exception as e:
-        print(f"[CacheManager] Notice during downstream updates: {e}")
+    # Downstream failures must not be swallowed: a partial refresh would ship
+    # a hybrid forecast from this cycle next to confidence/uncertainty rows
+    # left over from an older one. The caller decides whether a failure is
+    # fatal (the daily refresh workflow) or merely logged (the API server).
+    run_downstream_updates()
 
     return df_out
 
@@ -417,79 +471,71 @@ def run_downstream_updates():
     """
     Refreshes outputs/extreme_alerts.csv and outputs/confidence_scores.csv
     based on the freshly blended forecast.
+
+    Every script's exit status is checked. A non-zero exit raises, naming the
+    script that failed, so the daily refresh workflow fails instead of
+    committing a half-updated snapshot.
     """
+    import subprocess
+
+    # Prefer a virtualenv python so downstream scripts see the same deps
+    # as the API process (system python may lack e.g. scikit-learn).
+    py_exec = sys.executable
+    for candidate in (BASE_DIR / "venv" / "bin" / "python", BASE_DIR / ".venv" / "bin" / "python"):
+        if candidate.exists():
+            py_exec = str(candidate)
+            break
+
+    # Snapshot previous cycle artifacts for inter-cycle delta (F-01.C) —
+    # must happen BEFORE downstream scripts overwrite outputs/*.csv
     try:
-        import sys
-        import subprocess
-        # Prefer a virtualenv python so downstream scripts see the same deps
-        # as the API process (system python may lack e.g. scikit-learn).
-        py_exec = sys.executable
-        for candidate in (BASE_DIR / "venv" / "bin" / "python", BASE_DIR / ".venv" / "bin" / "python"):
-            if candidate.exists():
-                py_exec = str(candidate)
-                break
+        from ai.cycle_delta import snapshot_prev
+        snapshot_prev()
+    except Exception as snap_err:
+        print(f"[CacheManager] Cycle snapshot warning: {snap_err}")
 
-        # Snapshot previous cycle artifacts for inter-cycle delta (F-01.C) —
-        # must happen BEFORE downstream scripts overwrite outputs/*.csv
-        try:
-            from ai.cycle_delta import snapshot_prev
-            snapshot_prev()
-        except Exception as snap_err:
-            print(f"[CacheManager] Cycle snapshot warning: {snap_err}")
+    # The verification scripts read the interim history, which is gitignored.
+    # Rebuild it from the committed raw history before running them.
+    ensure_history_interim()
 
-        # Run alerts.py
-        alerts_script = BASE_DIR / "ai" / "alerts.py"
-        if alerts_script.exists():
-            subprocess.run([py_exec, str(alerts_script)], cwd=str(BASE_DIR), check=True,
-                           capture_output=True, text=True)
-
-        # Run advisories.py (hero advice, threshold-coupled to alerts)
-        adv_script = BASE_DIR / "ai" / "advisories.py"
-        if adv_script.exists():
-            subprocess.run([py_exec, str(adv_script)], cwd=str(BASE_DIR), check=True,
-                           capture_output=True, text=True)
-
-        # Run uncertainty.py (P10/P50/P90, exceedance, agreement — feeds /api/decision)
-        unc_script = BASE_DIR / "ai" / "uncertainty.py"
-        if unc_script.exists():
-            subprocess.run([py_exec, str(unc_script)], cwd=str(BASE_DIR), check=True,
-                           capture_output=True, text=True)
-
-        # Run verify.py (F-02: model-vs-truth verification metrics)
-        ver_script = BASE_DIR / "ai" / "verify.py"
-        if ver_script.exists():
-            subprocess.run([py_exec, str(ver_script)], cwd=str(BASE_DIR), check=True,
-                           capture_output=True, text=True)
-
-        # Run benchmark.py (F-03: leaderboard boards — reads verify's artifacts)
-        bench_script = BASE_DIR / "ai" / "benchmark.py"
-        if bench_script.exists():
-            subprocess.run([py_exec, str(bench_script)], cwd=str(BASE_DIR), check=True,
-                           capture_output=True, text=True)
-
-        # Run cards.py (F-04: model/benchmark cards — read the leaderboard artifacts)
-        cards_script = BASE_DIR / "ai" / "cards.py"
-        if cards_script.exists():
-            subprocess.run([py_exec, str(cards_script)], cwd=str(BASE_DIR), check=True,
-                           capture_output=True, text=True)
-
-        # Run confidence_engine.py
-        conf_script = BASE_DIR / "ai" / "confidence_engine.py"
-        if conf_script.exists():
-            subprocess.run([py_exec, str(conf_script)], cwd=str(BASE_DIR), check=True,
-                           capture_output=True, text=True)
-        # NOTE: cycle delta is computed in regenerate_forecast AFTER detect(),
-        # so it sees this cycle's state, not the previous one.
-    except subprocess.CalledProcessError as e:
-        print(f"[CacheManager] Downstream stage failed: {e}")
-        if e.stdout:
-            print(e.stdout)
-        if e.stderr:
-            print(e.stderr)
-        raise
-    except Exception as e:
-        print(f"[CacheManager] Downstream sync failed: {e}")
-        raise
+    # Order matters: advisories reads alerts, benchmark reads verify's
+    # artifacts, cards reads the leaderboard.
+    scripts = [
+        ("alerts.py", "extreme alerts"),
+        ("advisories.py", "city advisories"),
+        ("uncertainty.py", "uncertainty bands and exceedance"),
+        ("verify.py", "verification metrics"),
+        ("benchmark.py", "leaderboard"),
+        ("cards.py", "model and benchmark cards"),
+        ("confidence_engine.py", "confidence scores"),
+    ]
+    for name, produces in scripts:
+        script = BASE_DIR / "ai" / name
+        if not script.exists():
+            print(f"[CacheManager] Skipping {name} (not present)")
+            continue
+        result = subprocess.run(
+            [py_exec, str(script)],
+            cwd=str(BASE_DIR),
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            # Print the script's own output before raising: the traceback is
+            # the only thing that says *why* it failed.
+            print(f"[CacheManager] {name} failed (exit {result.returncode}); "
+                  f"it produces {produces}.")
+            if result.stdout:
+                print(result.stdout)
+            if result.stderr:
+                print(result.stderr, file=sys.stderr)
+            raise RuntimeError(
+                f"Downstream stage failed: {name} exited {result.returncode} "
+                f"(produces {produces}). The refresh is incomplete — not committing."
+            )
+        print(f"[CacheManager] {name} ok")
+    # NOTE: cycle delta is computed in regenerate_forecast AFTER detect(),
+    # so it sees this cycle's state, not the previous one.
 
 
 def regenerate_forecast(force=False):
