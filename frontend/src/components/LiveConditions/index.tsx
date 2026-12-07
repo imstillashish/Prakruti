@@ -1,4 +1,5 @@
 'use client';
+
 import { useEffect, useState } from 'react';
 import { Activity, Droplets, Wind, CloudRain, Thermometer } from '@/components/icons';
 import { useLiveConditions, LIVE_POLL_MS } from '@/lib/useLiveConditions';
@@ -7,7 +8,7 @@ import { IntradayStrip } from './IntradayStrip';
 import { useTweenNumber, usePrefersReducedMotion } from '@/components/spectrumui/charts/chart-engine';
 import { cn } from '@/lib/utils';
 
-/** 'now' / '42s ago' / '3m ago' — the freshness of the reading on screen. */
+/** 'now' / '42s ago' / '3m ago': the freshness of the reading on screen. */
 function agoLabel(seconds: number | null): string {
   if (seconds == null) return '—';
   if (seconds < 10) return 'now';
@@ -35,28 +36,18 @@ function Reading({
   return (
     <span className={cn('inline-flex items-baseline gap-1.5 whitespace-nowrap', className)}>
       <span className="inline-flex translate-y-0.5">{icon}</span>
-      <span className="text-[11.5px] text-muted-foreground font-sans">{label}</span>
+      <span className="text-xs text-muted-foreground font-sans">{label}</span>
       <span className={cn('font-semibold text-foreground tabular-nums', big ? 'text-sm' : 'text-xs')}>
         {value}
       </span>
-      <span className="text-[11.5px] text-muted-foreground">{unit}</span>
+      <span className="text-xs text-muted-foreground">{unit}</span>
     </span>
   );
 }
 
 /**
  * The station's measured conditions right now, straight from Open-Meteo.
- *
- * This is deliberately separate from the forecast metrics above it: those are
- * what the blend predicts, this is what the instruments report. Renders
- * nothing when the feed is unavailable, so the dashboard never shows a
- * measured value it did not measure.
- *
- * The poller picks up a new reading without anyone touching the page. The
- * numbers themselves only move when one actually arrives — upstream publishes
- * on its own cadence, and inventing a per-second wobble would be inventing
- * data. What ticks every second is the clock around them: how long ago this
- * reading landed, and how long until the next one is due.
+ * Renders nothing when the feed is unavailable.
  */
 export function LiveConditionsBand({ city }: { city: string }) {
   const { live, receivedAt, isPolling } = useLiveConditions(city);
@@ -68,21 +59,20 @@ export function LiveConditionsBand({ city }: { city: string }) {
   const rawWind = live?.current.wind_speed ?? null;
   const rawRain = live?.current.precipitation ?? null;
 
-  // Hooks run unconditionally; the band simply does not render without data.
   const temp = useTweenNumber(rawTemp ?? 0, { enabled: !reduce && rawTemp != null });
   const feels = useTweenNumber(rawFeels ?? 0, { enabled: !reduce && rawFeels != null });
   const wind = useTweenNumber(rawWind ?? 0, { enabled: !reduce && rawWind != null });
   const rain = useTweenNumber(rawRain ?? 0, { enabled: !reduce && rawRain != null });
 
-  // A new reading holds the band's tint for a moment, so a value that changed
-  // while nobody was looking is visible as a change rather than as a number
-  // that happens to be different this time.
   const [justArrived, setJustArrived] = useState(false);
   useEffect(() => {
     if (receivedAt == null) return;
-    setJustArrived(true);
-    const id = window.setTimeout(() => setJustArrived(false), 1400);
-    return () => window.clearTimeout(id);
+    const startId = window.setTimeout(() => setJustArrived(true), 0);
+    const endId = window.setTimeout(() => setJustArrived(false), 1400);
+    return () => {
+      window.clearTimeout(startId);
+      window.clearTimeout(endId);
+    };
   }, [receivedAt]);
 
   if (!live) return null;
@@ -99,10 +89,10 @@ export function LiveConditionsBand({ city }: { city: string }) {
     >
       <div className="flex items-center gap-2">
         <Activity size={13} className="text-data-ok-text" />
-        <span className="text-[12px] font-mono font-semibold tracking-[0.01em] text-data-ok-text">
+        <span className="text-xs font-mono font-semibold text-data-ok-text">
           {live.stale ? 'Last reading' : 'Measured now'}
         </span>
-        <span className="text-[12px] text-muted-foreground">{live.current.condition}</span>
+        <span className="text-xs text-muted-foreground">{live.current.condition}</span>
       </div>
 
       <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1.5">
@@ -144,10 +134,7 @@ export function LiveConditionsBand({ city }: { city: string }) {
           className="hidden sm:inline-flex"
         />
 
-        {/* Freshness rides on the readings' line. As its own full-width row the
-            ml-auto above pushed it onto a new one, so the band grew a whole row
-            of micro-text just to say when this reading landed. */}
-        <div className="font-mono text-[11.5px] text-muted-foreground tabular-nums">
+        <div className="font-mono text-xs text-muted-foreground tabular-nums">
           <span className={live.stale ? 'text-warning' : undefined}>
             Observed {live.observed_at_ist ?? '—'} IST · refreshed {agoLabel(seconds)}
           </span>

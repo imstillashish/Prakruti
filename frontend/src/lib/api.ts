@@ -27,7 +27,7 @@ import type {
   ResourceAction,
 } from '@/types';
 
-import { SERIES } from '@/lib/palette';
+import { METHOD_COLOR, SERIES } from '@/lib/palette';
 
 /**
  * Centralized API Base Configuration
@@ -1201,7 +1201,7 @@ export async function getModelWeightsData(city: string = 'Kanpur', variable: str
       gem: { name: 'GEM Seamless', color: SERIES.GEM },
       jma: { name: 'JMA GSM', color: SERIES.JMA },
       ukmo: { name: 'UKMO Seamless', color: SERIES.UKMO },
-      ai: { name: 'AI Hybrid Model', color: '#000000' },
+      ai: { name: 'AI Hybrid Model', color: METHOD_COLOR.ai },
     };
 
     const totalWeight = weights.reduce((sum, w) => sum + (w.weight || 0), 0) || 1;
@@ -1209,7 +1209,7 @@ export async function getModelWeightsData(city: string = 'Kanpur', variable: str
     return weights.map((w) => {
       const info = modelDisplayNames[w.model.toLowerCase()] || {
         name: w.model.toUpperCase(),
-        color: '#9e9e9e',
+        color: METHOD_COLOR.neutral,
       };
       const skill = skills?.find(s => s.model.toLowerCase() === w.model.toLowerCase());
 
@@ -1584,7 +1584,7 @@ export function generateResourceRecommendations(city: string, rainfall: number, 
     recs.push({
       id: `${cKey}-rain-shelter`,
       title: 'Open Emergency Relief Shelters & Stock Rations',
-      description: 'Activate cyclone/flood community shelters and primary healthcare relief camps with drinking water, dry rations, and medical emergency kits.',
+      description: 'Activate cyclone and flood community shelters. Stock them with drinking water, dry rations and medical emergency kits.',
       category: 'rain',
       priority: 'high',
       department: 'Revenue & Civil Supplies Dept',
@@ -1594,7 +1594,7 @@ export function generateResourceRecommendations(city: string, rainfall: number, 
     recs.push({
       id: `${cKey}-rain-drain`,
       title: 'Continuous Drainage & Sump Pump Monitoring',
-      description: 'Deploy high-capacity dewatering pump sets at major urban underpasses, storm drains, railway culverts, and water-logging vulnerable hotspots.',
+      description: 'Deploy high-capacity dewatering pumps at major urban underpasses, storm drains and railway culverts. Prioritise water-logging hotspots.',
       category: 'rain',
       priority: rainfall > 60 ? 'high' : 'medium',
       department: 'Municipal Corporation / PWD Works',
@@ -1618,7 +1618,7 @@ export function generateResourceRecommendations(city: string, rainfall: number, 
     recs.push({
       id: `${cKey}-heat-cool`,
       title: 'Activate Air-Cooled Public Relief Centres',
-      description: 'Open air-conditioned civic centers, bus terminuses, public libraries, and religious shelters as designated heat relief sanctuaries with ORS hydration kiosks.',
+      description: 'Open air-conditioned civic centers, bus terminuses, public libraries and religious shelters as heat relief sanctuaries. Put ORS hydration kiosks at each one.',
       category: 'heat',
       priority: 'high',
       department: 'District Administration / Urban Local Bodies',
@@ -1652,7 +1652,7 @@ export function generateResourceRecommendations(city: string, rainfall: number, 
     recs.push({
       id: `${cKey}-wind-ops`,
       title: 'Suspend Vulnerable High-Altitude & Marine Operations',
-      description: 'Issue immediate no-sail advisory for artisanal fishing boats, harbor ferries, and halt towering construction tower cranes and rooftop maintenance.',
+      description: 'Issue an immediate no-sail advisory for artisanal fishing boats and harbor ferries. Halt tall construction tower cranes and rooftop maintenance.',
       category: 'wind',
       priority: wind > 35 ? 'high' : 'medium',
       department: 'Port Authority / Labour Enforcement',
@@ -1665,7 +1665,7 @@ export function generateResourceRecommendations(city: string, rainfall: number, 
     recs.push({
       id: `${cKey}-std-readiness`,
       title: 'Standard Operational Readiness & Sensor Verification',
-      description: 'All synoptic parameters within baseline thresholds. Maintain automated Doppler radar, automatic weather stations (AWS), and rain-gauge calibration.',
+      description: 'All readings stay within normal limits. Keep the radar, weather stations and rain gauges calibrated.',
       category: 'general',
       priority: 'routine',
       department: 'State Meteorological Control Cell',

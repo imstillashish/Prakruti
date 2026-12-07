@@ -1,42 +1,46 @@
 {
-  "cycle_id": "2026-11-29T00:48:05",
-  "previous_cycle_id": "2026-11-27T02:22:29",
+  "cycle_id": "2026-12-07T00:43:35",
+  "previous_cycle_id": "2026-12-07T00:26:29",
   "available": true,
   "quantile_shift": {
     "temperature": {
-      "p10": 0.0,
-      "p50": 0.0,
-      "p90": 0.0
+      "p10": -0.2181,
+      "p50": -0.1608,
+      "p90": -0.1036
     },
     "rainfall": {
-      "p10": 0.0,
-      "p50": 0.0,
-      "p90": 0.0
+      "p10": -0.0001,
+      "p50": -0.0,
+      "p90": -0.0004
     },
     "wind_speed": {
-      "p10": 0.0,
-      "p50": 0.0,
-      "p90": 0.0
+      "p10": -0.0376,
+      "p50": -0.0382,
+      "p90": -0.0131
     }
   },
   "biggest_p50_mover": {
     "temperature": {
-      "city": "Agartala",
-      "delta": 0.0
+      "city": "Delhi",
+      "delta": -1.9678
     },
     "rainfall": {
-      "city": "Agartala",
-      "delta": 0.0
+      "city": "Srinagar",
+      "delta": -0.1272
     },
     "wind_speed": {
-      "city": "Agartala",
-      "delta": 0.0
+      "city": "Patna",
+      "delta": -5.2824
     }
   },
   "confidence_shifts": {
-    "upgraded": 0,
-    "downgraded": 0,
-    "transitions": {}
+    "upgraded": 2,
+    "downgraded": 3,
+    "transitions": {
+      "High->Medium": 1,
+      "Medium->High": 2,
+      "Very High->High": 2
+    }
   },
   "models_recovered": [],
   "models_newly_missing": []

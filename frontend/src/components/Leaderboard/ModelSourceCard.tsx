@@ -39,7 +39,7 @@ export function SourceToggle({
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className="relative flex touch-manipulation items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-1 text-[11.5px] font-mono uppercase text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary after:absolute after:-inset-y-3 after:-inset-x-2 after:content-['']"
+      className="relative flex touch-manipulation items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-1 text-[12px] font-mono text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring after:absolute after:-inset-y-3 after:-inset-x-2 after:content-['']"
     >
       <span className="inline-flex items-center gap-1.5">
         <Info size={12} className="shrink-0" />
@@ -64,7 +64,7 @@ function Field({
 }) {
   return (
     <div className={`flex gap-2 text-[12px] leading-snug ${wide ? 'sm:col-span-2' : ''}`}>
-      <dt className="w-[104px] shrink-0 font-mono text-[11.5px] uppercase text-muted-foreground pt-px">
+      <dt className="w-[104px] shrink-0 text-[12px] font-medium text-muted-foreground pt-px">
         {label}
       </dt>
       <dd className="min-w-0 text-foreground">{value}</dd>
@@ -88,14 +88,14 @@ function FullModelCard({ method, label, card }: { method: string; label: string;
   const vars = Object.keys(profile.variables);
 
   return (
-    <div className="rounded-md border border-border/60 bg-muted/25 p-3 space-y-2">
-      <div className="flex items-center gap-2">
+    <div className="divide-y divide-border/70 py-1 space-y-2.5">
+      <div className="flex items-center gap-2 pb-1.5">
         <ModelEmblem method={method} size={14} />
-        <span className="text-[12px] font-semibold text-foreground">{identity.name || label}</span>
-        <span className="font-mono text-[11.5px] uppercase text-muted-foreground">model card</span>
+        <span className="text-[12.5px] font-semibold text-foreground">{identity.name || label}</span>
+        <span className="font-mono text-[11.5px] text-muted-foreground">Model card</span>
       </div>
 
-      <dl className="grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
+      <dl className="grid gap-x-8 gap-y-1.5 pt-2 sm:grid-cols-2">
         <Field label="Provider" value={identity.provider} />
         <Field label="Architecture" value={identity.architecture} />
         <Field label="Grid" value={identity.grid} />
@@ -111,7 +111,7 @@ function FullModelCard({ method, label, card }: { method: string; label: string;
               href={identity.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="break-all text-primary underline-offset-2 hover:underline"
+              className="break-all text-action underline-offset-2 hover:underline"
             >
               {identity.data_license}
             </a>
@@ -119,8 +119,8 @@ function FullModelCard({ method, label, card }: { method: string; label: string;
         />
       </dl>
 
-      <div className="border-t border-border/40 pt-2">
-        <p className="font-mono text-[11.5px] uppercase text-muted-foreground mb-1">
+      <div className="pt-2">
+        <p className="text-[12px] font-medium text-muted-foreground mb-1">
           Full-window national profile (rank · MAE)
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] font-mono">
@@ -136,8 +136,8 @@ function FullModelCard({ method, label, card }: { method: string; label: string;
       </div>
 
       {Object.keys(bias.per_variable).length > 0 && (
-        <div className="border-t border-border/40 pt-2">
-          <p className="font-mono text-[11.5px] uppercase text-muted-foreground mb-1">
+        <div className="pt-2">
+          <p className="text-[12px] font-medium text-muted-foreground mb-1">
             Bias ({bias.convention.split(':')[1]?.trim() || bias.convention})
           </p>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] font-mono">
@@ -164,7 +164,7 @@ function FullModelCard({ method, label, card }: { method: string; label: string;
         </div>
       )}
 
-      <p className="text-[11.5px] leading-snug text-muted-foreground border-t border-border/40 pt-2">
+      <p className="text-[12px] leading-snug text-muted-foreground pt-2">
         Last cycle: {feed.status ?? '—'}
         {feed.rows_last_cycle !== null && ` · ${feed.rows_last_cycle.toLocaleString()} rows ingested`}
         . Not tracked: {card.not_tracked.length} fields, listed in{' '}
@@ -180,16 +180,16 @@ function CompactSourceCard({ method, label }: { method: string; label: string })
   if (!prov) return null;
 
   return (
-    <div className="rounded-md border border-border/60 bg-muted/25 p-3 space-y-2">
-      <div className="flex items-center gap-2">
+    <div className="divide-y divide-border/70 py-1 space-y-2">
+      <div className="flex items-center gap-2 pb-1.5">
         <ModelEmblem method={method} size={14} />
-        <span className="text-[12px] font-semibold text-foreground">{label}</span>
-        <span className="font-mono text-[11.5px] uppercase text-muted-foreground">
-          model source
+        <span className="text-[12.5px] font-semibold text-foreground">{label}</span>
+        <span className="font-mono text-[11.5px] text-muted-foreground">
+          Model source
         </span>
       </div>
 
-      <dl className="grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
+      <dl className="grid gap-x-8 gap-y-1.5 pt-2 sm:grid-cols-2">
         <Field label="Owner" value={prov.owner} />
         <Field label="Resolution" value={prov.resolution} />
         <Field label="Cadence" value={prov.cadence} />
@@ -202,7 +202,7 @@ function CompactSourceCard({ method, label }: { method: string; label: string })
               href={prov.source}
               target="_blank"
               rel="noopener noreferrer"
-              className="break-all text-primary underline-offset-2 hover:underline"
+              className="break-all text-action underline-offset-2 hover:underline"
             >
               {prov.source.replace(/^https?:\/\//, '')}
             </a>
@@ -211,9 +211,9 @@ function CompactSourceCard({ method, label }: { method: string; label: string })
       </dl>
 
       {prov.mark && prov.markSource && (
-        <p className="text-[11.5px] leading-snug text-muted-foreground">
-          Mark: <span className="font-mono">{prov.mark}</span> — {prov.markSource}. Shown for
-          identification only; no endorsement implied.
+        <p className="text-[12px] leading-snug text-muted-foreground pt-2">
+          Mark: <span className="font-mono">{prov.mark}</span> ({prov.markSource}). Shown for
+          identification only. No endorsement implied.
         </p>
       )}
     </div>

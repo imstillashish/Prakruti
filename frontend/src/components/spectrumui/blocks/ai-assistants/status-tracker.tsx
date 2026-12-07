@@ -85,7 +85,7 @@ export function StatusTracker({
                   ) : (
                     <span
                       className={cn(
-                        'size-1.5 rounded-full',
+                        'h-1 w-2 rounded-xs',
                         active && 'bg-current motion-safe:animate-pulse',
                       )}
                     />

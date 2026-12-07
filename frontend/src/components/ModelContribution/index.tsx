@@ -49,7 +49,7 @@ export function ModelContribution({ selectedCity = 'Kanpur', collapsibleOnPhone,
       collapsibleOnPhone={collapsibleOnPhone}
       collapsibleOnTablet={collapsibleOnTablet}
       actions={
-        <span className="flex items-center gap-1.5 text-xs text-primary font-mono font-semibold">
+        <span className="flex items-center gap-1.5 text-xs text-action font-mono font-semibold">
           <Activity size={13} />
           Dynamic
         </span>
@@ -127,12 +127,10 @@ export function ModelContribution({ selectedCity = 'Kanpur', collapsibleOnPhone,
       </ChartState>
 
       {/* NCMRWF note */}
-      <div
-        className="mt-4 p-3 bg-secondary border border-border rounded-md text-xs font-sans text-foreground"
-      >
-        <span className="font-medium">How weights are set:</span> a model that has been wrong about
-        this district lately gets a smaller share of the answer. The score comes from the last 61 days
-        of verified forecasts, not from how famous the model is.
+      <div className="bulletin-rule mt-4 pt-3 text-xs font-sans text-muted-foreground leading-relaxed">
+        <span className="font-semibold text-foreground">How weights are set:</span> a model that has been wrong
+        here lately gets a smaller share of the answer. The score comes from the last 61 days of verified
+        forecasts. It has nothing to do with how famous the model is.
       </div>
     </Panel>
   );

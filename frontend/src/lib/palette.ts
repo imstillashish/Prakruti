@@ -1,9 +1,9 @@
 /**
- * Color System v4 Single Source of Truth for JS/Canvas/SVG Consumers
+ * Color System v5 Single Source of Truth for JS/Canvas/SVG Consumers
  *
- * recharts SVG props (stroke, fill) and Leaflet divIcon HTML cannot resolve
- * CSS variables dynamically. This module provides the exact JS bindings
- * matching frontend/src/app/globals.css tokens.
+ * Recharts SVG props (stroke, fill), Leaflet divIcon HTML, and Three.js uniforms
+ * cannot resolve CSS variables dynamically. This module provides the exact JS
+ * bindings matching frontend/src/app/globals.css tokens.
  */
 
 export type ModelName = 'ECMWF' | 'ICON' | 'GFS' | 'GEM' | 'JMA' | 'UKMO';
@@ -12,7 +12,28 @@ export const ACCENT = {
   base: '#0d74ce',
   hover: '#0b63b0',
   pressed: '#0a5594',
-  soft: '#ecf4fc',
+  soft: '#eaf3fb',
+} as const;
+
+export const INK = {
+  primary: '#14171a',
+  secondary: '#535b63',
+  muted: '#737d85',
+  subtle: '#8b949c',
+  onPrimary: '#ffffff',
+} as const;
+
+export const SURFACE = {
+  background: '#f5f7f8',
+  card: '#ffffff',
+  muted: '#f0f3f5',
+  secondary: '#edf0f2',
+  hover: '#e9edf0',
+} as const;
+
+export const BORDER = {
+  hairline: '#edf0f2',
+  strong: '#d8dde1',
 } as const;
 
 export const DATA = {
@@ -30,7 +51,7 @@ export const DATA = {
 } as const;
 
 export const SERIES: Record<ModelName, string> = {
-  ECMWF: '#171717',
+  ECMWF: '#14171a',
   ICON: '#4f46e5',
   GFS: '#c2410c',
   GEM: '#be185d',
@@ -41,31 +62,36 @@ export const SERIES: Record<ModelName, string> = {
 export const SERIES_ORDER: readonly ModelName[] = ['ECMWF', 'ICON', 'GFS', 'GEM', 'JMA', 'UKMO'] as const;
 
 /**
- * Gradient colorway deep bases (spec 2026-10-02 §3.2). The opaque fill a label
- * is measured against; the animated ramp rides over it.
+ * Interactive fill bases. The opaque fill a label is measured against; every
+ * one clears 4.5:1 with white.
  */
 export const COLORWAY_DEEP = {
   ocean: '#0d74ce',
   emerald: '#047857',
   amber: '#b45309',
-  neutral: '#1f242d',
+  neutral: '#262b30',
   destructive: '#b42318',
   rain: '#0e7490',
 } as const;
 
-/**
- * Animated-CTA fills (DESIGN.md v4 §12). WebGL uniforms take literal stops, so
- * they live here alongside the other JS-only bindings. Every stop clears 4.5:1
- * with white: the label reads the lit mesh, and the previous highlight stops
- * (#cfe7ff 1.27:1) put it far under AA wherever the light caught them.
- */
-export const SHADER_FILL = {
-  ocean: ['#084b86', '#0a5faa', ACCENT.base],
-  emerald: ['#034f39', '#036348', '#047857'],
-  amber: ['#6b3105', '#8f4207', '#b45309'],
-  neutral: ['#111827', '#1f2937', '#374151'],
-  destructive: ['#7f1d1d', '#991b1b', '#b42318'],
-  rain: ['#164e63', '#155e75', '#0e7490'],
+export const METHOD_COLOR = {
+  blend: ACCENT.base,
+  ai: INK.primary,
+  baseline: DATA.wind,
+  neutral: INK.subtle,
+} as const;
+
+export const CHART_STYLE = {
+  gridStroke: BORDER.hairline,
+  axisTick: { fontSize: 11, fill: INK.secondary, fontFamily: 'JetBrains Mono' },
+  cursorStroke: BORDER.strong,
+  tooltip: {
+    background: SURFACE.card,
+    border: `1px solid ${BORDER.strong}`,
+    borderRadius: 8,
+    fontSize: 12,
+    fontFamily: 'JetBrains Mono',
+  },
 } as const;
 
 export function seriesColor(model: string): string {

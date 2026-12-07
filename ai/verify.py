@@ -321,7 +321,7 @@ def generate(hist_fc_path: Path = HIST_FC, hist_act_path: Path = HIST_ACT,
         "thresholds": {v: list(t) for v, t in CATEGORICAL_THRESHOLDS.items()},
         "blend_weight_method": "inverse-train-MAE per (variable, city), train cutoff "
                                f"{TRAIN_CUTOFF}, renormalized over present models",
-        "crps_note": "deterministic feeds: crps == mae; proper CRPS needs ensemble members",
+        "crps_note": "These forecasts give one value, not a spread. So this score matches the average error.",
         "generated_at": pd.Timestamp.now().strftime("%Y-%m-%dT%H:%M:%S"),
     }
     (out_dir / "verification_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")

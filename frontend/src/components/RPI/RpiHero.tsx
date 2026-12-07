@@ -2,9 +2,10 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, CloudRain, CheckCircle2, Activity, Layers, Sparkles, Building, Thermometer, Wind } from '@/components/icons';
+import { AlertTriangle, CloudRain, CheckCircle2, Activity, Building, Thermometer, Wind } from '@/components/icons';
 import { Explain } from '@/components/explain/Explain';
 import { SectionBanner } from '@/components/shell/SectionBanner';
+import { BORDER, DATA } from '@/lib/palette';
 import { RpiData, RpiPriority } from '@/types';
 
 interface RpiHeroProps {
@@ -20,44 +21,39 @@ const PRIORITY_CONFIG: Record<
     bgBadge: string;
     textBadge: string;
     borderBadge: string;
-    glow: string;
   }
 > = {
   Low: {
-    label: 'LOW RISK',
+    label: 'Low risk',
     sublabel: 'Routine watch · every parameter normal',
-    strokeColor: '#16a34a',
+    strokeColor: DATA.ok,
     bgBadge: 'bg-success/10',
     textBadge: 'text-data-ok-text',
     borderBadge: 'border-success/20',
-    glow: 'rgba(22, 163, 74, 0.25)',
   },
   Moderate: {
-    label: 'MODERATE RISK',
+    label: 'Moderate risk',
     sublabel: 'Heightened watch · local teams on standby',
-    strokeColor: '#60646c',
+    strokeColor: DATA.wind,
     bgBadge: 'bg-secondary',
     textBadge: 'text-foreground',
     borderBadge: 'border-border',
-    glow: 'rgba(96, 100, 108, 0.2)',
   },
   High: {
-    label: 'HIGH RISK',
+    label: 'High risk',
     sublabel: 'Act now · field units mobilised',
-    strokeColor: '#ab6400',
+    strokeColor: DATA.watch,
     bgBadge: 'bg-warning/10',
     textBadge: 'text-warning',
     borderBadge: 'border-warning/20',
-    glow: 'rgba(171, 100, 0, 0.25)',
   },
   Critical: {
-    label: 'CRITICAL EMERGENCY',
+    label: 'Critical emergency',
     sublabel: 'Emergency · rescue teams pre-positioned',
-    strokeColor: '#b42318',
+    strokeColor: DATA.hazard,
     bgBadge: 'bg-destructive/10',
     textBadge: 'text-destructive',
     borderBadge: 'border-destructive/20',
-    glow: 'rgba(180, 35, 24, 0.3)',
   },
 };
 
@@ -110,17 +106,17 @@ export function RpiHero({ rpiData }: RpiHeroProps) {
           </div>
 
           <p className="text-xs text-muted-foreground leading-relaxed">
-            {priorityInfo.sublabel}. Combines rainfall, heat, wind and how sure the forecast is.
+            {priorityInfo.sublabel}. Combines rainfall, heat, wind and forecast agreement / confidence.
           </p>
 
           {/* RPI Formula Reference Banner */}
-          <div className="p-2.5 rounded-md bg-secondary border border-border text-xs text-muted-foreground">
-            <div className="font-semibold text-foreground text-[12px] tracking-[0.01em] mb-1 flex items-center gap-1.5">
-              <Activity className="w-3 h-3 text-success" />
-              <span>How the score is built:</span>
+          <div className="bulletin-rule pt-3 text-xs text-muted-foreground">
+            <div className="font-semibold text-foreground text-[12px] mb-1 flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-success shrink-0" />
+              <span>How the score is built</span>
             </div>
-            <code className="text-foreground text-[12px] block bg-card px-2 py-1 rounded-sm border border-border font-mono font-semibold">
-              Risk = 35% rain + 25% heat + 20% wind + 20% confidence
+            <code className="text-foreground text-[12px] block font-mono font-semibold">
+              Risk = 35% rain + 25% heat + 20% wind + 20% agreement
             </code>
           </div>
         </div>
@@ -134,7 +130,7 @@ export function RpiHero({ rpiData }: RpiHeroProps) {
                 cx="80"
                 cy="80"
                 r={radius}
-                stroke="#f0f0f3"
+                stroke={BORDER.hairline}
                 strokeWidth={strokeWidth}
                 fill="none"
               />
@@ -156,8 +152,8 @@ export function RpiHero({ rpiData }: RpiHeroProps) {
 
             {/* Inner Center Score Content */}
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="flex items-center gap-1 text-[11.5px] font-bold text-muted-foreground tracking-[0.01em]st">
-                RISK SCORE
+              <span className="flex items-center gap-1 text-[12px] font-semibold text-muted-foreground">
+                Risk score
                 <Explain term="rpi" />
               </span>
               <motion.span
@@ -179,85 +175,71 @@ export function RpiHero({ rpiData }: RpiHeroProps) {
           </span>
         </div>
 
-        {/* Right Side: Key Synoptic Risk Factors & Decomposition (4 Cols) */}
-        <div className="lg:col-span-4 space-y-3">
-          <span className="text-[12px] font-semibold tracking-[0.01em] text-muted-foreground block mb-1">
+        {/* Right Side: Key Synoptic Risk Factors & Decomposition (4 Cols, hairline rows) */}
+        <div className="lg:col-span-4 space-y-2">
+          <span className="text-[12px] font-semibold text-muted-foreground block">
             Hazard Risk Decomposition
           </span>
 
-          {/* 1. Rainfall Metric */}
-          <div className="p-2.5 rounded-md bg-card border border-border">
-            <div className="flex justify-between items-center text-xs mb-1">
-              <span className="font-semibold text-foreground flex items-center gap-1.5 font-mono text-[12px]">
-                <CloudRain className="w-3.5 h-3.5 text-data-rain" />
-                Rainfall (35% wt)
-              </span>
-              <span className="font-bold text-foreground font-mono text-xs">
-                {rpiData.rainfall} mm <span className="text-muted-foreground font-normal">({rpiData.rainRisk}%)</span>
-              </span>
+          <div className="divide-y divide-border border-y border-border">
+            <div className="py-2.5">
+              <div className="flex justify-between items-center text-xs mb-1">
+                <span className="font-semibold text-foreground flex items-center gap-1.5 text-[12px]">
+                  <CloudRain className="w-3.5 h-3.5 text-data-rain" />
+                  Rainfall (35% wt)
+                </span>
+                <span className="font-bold text-foreground font-mono text-xs">
+                  {rpiData.rainfall} mm <span className="text-muted-foreground font-normal">({rpiData.rainRisk}%)</span>
+                </span>
+              </div>
+              <div className="w-full h-1 rounded-full bg-secondary">
+                <div className="h-full rounded-full bg-data-rain" style={{ width: `${rpiData.rainRisk}%` }} />
+              </div>
             </div>
-            <div className="w-full h-1 rounded-full bg-secondary">
-              <div
-                className="h-full rounded-full bg-data-rain"
-                style={{ width: `${rpiData.rainRisk}%` }}
-              />
-            </div>
-          </div>
 
-          {/* 2. Temperature Metric */}
-          <div className="p-2.5 rounded-md bg-card border border-border">
-            <div className="flex justify-between items-center text-xs mb-1">
-              <span className="font-semibold text-foreground flex items-center gap-1.5 font-mono text-[12px]">
-                <Thermometer className="w-3.5 h-3.5 text-warning" />
-                Temperature (25% wt)
-              </span>
-              <span className="font-bold text-foreground font-mono text-xs">
-                {rpiData.temperature}°C <span className="text-muted-foreground font-normal">({rpiData.heatRisk}%)</span>
-              </span>
+            <div className="py-2.5">
+              <div className="flex justify-between items-center text-xs mb-1">
+                <span className="font-semibold text-foreground flex items-center gap-1.5 text-[12px]">
+                  <Thermometer className="w-3.5 h-3.5 text-warning" />
+                  Temperature (25% wt)
+                </span>
+                <span className="font-bold text-foreground font-mono text-xs">
+                  {rpiData.temperature}°C <span className="text-muted-foreground font-normal">({rpiData.heatRisk}%)</span>
+                </span>
+              </div>
+              <div className="w-full h-1 rounded-full bg-secondary">
+                <div className="h-full rounded-full bg-warning" style={{ width: `${rpiData.heatRisk}%` }} />
+              </div>
             </div>
-            <div className="w-full h-1 rounded-full bg-secondary">
-              <div
-                className="h-full rounded-full bg-warning"
-                style={{ width: `${rpiData.heatRisk}%` }}
-              />
-            </div>
-          </div>
 
-          {/* 3. Wind Metric */}
-          <div className="p-2.5 rounded-md bg-card border border-border">
-            <div className="flex justify-between items-center text-xs mb-1">
-              <span className="font-semibold text-foreground flex items-center gap-1.5 font-mono text-[12px]">
-                <Wind className="w-3.5 h-3.5 text-muted-foreground" />
-                Wind Velocity (20% wt)
-              </span>
-              <span className="font-bold text-foreground font-mono text-xs">
-                {rpiData.wind} km/h <span className="text-muted-foreground font-normal">({rpiData.windRisk}%)</span>
-              </span>
+            <div className="py-2.5">
+              <div className="flex justify-between items-center text-xs mb-1">
+                <span className="font-semibold text-foreground flex items-center gap-1.5 text-[12px]">
+                  <Wind className="w-3.5 h-3.5 text-muted-foreground" />
+                  Wind Velocity (20% wt)
+                </span>
+                <span className="font-bold text-foreground font-mono text-xs">
+                  {rpiData.wind} km/h <span className="text-muted-foreground font-normal">({rpiData.windRisk}%)</span>
+                </span>
+              </div>
+              <div className="w-full h-1 rounded-full bg-secondary">
+                <div className="h-full rounded-full bg-foreground" style={{ width: `${rpiData.windRisk}%` }} />
+              </div>
             </div>
-            <div className="w-full h-1 rounded-full bg-secondary">
-              <div
-                className="h-full rounded-full bg-foreground"
-                style={{ width: `${rpiData.windRisk}%` }}
-              />
-            </div>
-          </div>
 
-          {/* 4. Confidence Metric */}
-          <div className="p-2.5 rounded-md bg-card border border-border">
-            <div className="flex justify-between items-center text-xs mb-1">
-              <span className="font-semibold text-foreground flex items-center gap-1.5 font-mono text-[12px]">
-                <CheckCircle2 className="w-3.5 h-3.5 text-success" />
-                Confidence (20% wt)
-              </span>
-              <span className="font-bold text-foreground font-mono text-xs">
-                {rpiData.confidence}% <span className="text-muted-foreground font-normal">Score</span>
-              </span>
-            </div>
-            <div className="w-full h-1 rounded-full bg-secondary">
-              <div
-                className="h-full rounded-full bg-success"
-                style={{ width: `${rpiData.confidence}%` }}
-              />
+            <div className="py-2.5">
+              <div className="flex justify-between items-center text-xs mb-1">
+                <span className="font-semibold text-foreground flex items-center gap-1.5 text-[12px]">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+                  Agreement / Confidence (20% wt)
+                </span>
+                <span className="font-bold text-foreground font-mono text-xs">
+                  {rpiData.confidence}%
+                </span>
+              </div>
+              <div className="w-full h-1 rounded-full bg-secondary">
+                <div className="h-full rounded-full bg-success" style={{ width: `${rpiData.confidence}%` }} />
+              </div>
             </div>
           </div>
         </div>

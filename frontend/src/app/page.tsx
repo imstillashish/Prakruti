@@ -4,8 +4,6 @@ import type { CSSProperties, MouseEvent } from 'react';
 import { TopBar } from '@/components/shell/TopBar';
 import { NavRail } from '@/components/shell/NavRailView';
 import { BackendConnectingIndicator } from '@/components/BackendConnectingIndicator';
-import { StatusStrip } from '@/components/StatusStrip';
-import { AsciiStage } from '@/components/shell/AsciiStage';
 import { OverviewPage } from '@/components/pages/OverviewPage';
 import { ForecastPage } from '@/components/pages/ForecastPage';
 import { ModelIntelligencePage } from '@/components/pages/ModelIntelligencePage';
@@ -22,9 +20,6 @@ import { NavPage, CityForecast } from '@/types';
 
 export default function Home() {
   const [currentPage, setCurrentPage] = useState<NavPage>('overview');
-  // The desktop rail and the content gutter both read --rail-w, so a collapsed
-  // rail and a matching gutter can never disagree. Expanded is the default:
-  // the section names are the point of the wider rail.
   const [railExpanded, setRailExpanded] = useState(true);
   const [selectedCity, setSelectedCity] = useState<string | null>('Kanpur');
   const handleCitySelect = (city: CityForecast | string) => {
@@ -38,11 +33,6 @@ export default function Home() {
     if (target) setCurrentPage(target.getAttribute('data-nav') as NavPage);
   };
 
-  // A section switch starts at its top, like opening it fresh: the previous
-  // page's scroll offset would otherwise land the new one mid-scroll (the swap
-  // keeps window scroll). Instant, not smooth — the jump *is* the context
-  // change, and focusing the surface lets a screen reader announce it without
-  // a visible ring (this is programmatic focus, not keyboard traversal).
   const contentRef = useRef<HTMLDivElement>(null);
   const firstPage = useRef(true);
   useEffect(() => {
@@ -92,7 +82,11 @@ export default function Home() {
       style={{ '--rail-w': railExpanded ? '192px' : '88px' } as CSSProperties}
       onClick={handleTopBarNav}
     >
-      <TopBar selectedCity={selectedCity} />
+      <TopBar
+        selectedCity={selectedCity}
+        onSelectCity={handleCitySelect}
+        onNavigate={setCurrentPage}
+      />
       <NavRail
         currentPage={currentPage}
         onNavigate={setCurrentPage}
@@ -107,20 +101,18 @@ export default function Home() {
       <BackendConnectingIndicator />
 
       {/* Main Content */}
-      <main className="relative z-10 max-w-[1440px] mx-auto px-3 sm:px-4 pt-16 sm:pt-20 sm:pl-20 sm:pr-4 lg:pl-[calc(var(--rail-w)_+_1.5rem)] lg:pr-6 lg:pt-24 transition-[padding-left] duration-200 ease-out motion-reduce:transition-none">
-        <StatusStrip />
-        {/* Keyed on the page: a nav swap is a state change, so the surface
-            cross-fades instead of hard-cutting. One fade at the shared point,
-            not choreography per page. */}
+      <main className="relative z-10 max-w-[1440px] mx-auto px-3 sm:px-4 pt-20 sm:pl-20 sm:pr-4 lg:pl-[calc(var(--rail-w)_+_1.5rem)] lg:pr-6 lg:pt-[5.5rem] transition-[padding-left] duration-200 ease-out motion-reduce:transition-none">
         <div key={currentPage} ref={contentRef} tabIndex={-1} className="outline-none">
-          <AsciiStage>{renderContent()}</AsciiStage>
+          {renderContent()}
         </div>
       </main>
 
       {/* Footer */}
       <MinimalFooter
         brand="Prakruti"
-        copyright="Hybrid AI–NWP Platform · MoES / NCMRWF · SIH 2026 · PS 26081"
+        // copy-lint: allow — this is the project attribution line. The ministry
+        // and department names belong here.
+        copyright="Forecast blending for Indian weather · Ministry of Earth Sciences · SIH 2026 · PS 26081"
         clusters={[
           {
             title: 'Project',
@@ -131,7 +123,7 @@ export default function Home() {
           },
         ]}
         status="45 stations · live"
-        className="max-w-[1440px] mx-auto px-3 sm:px-4 pt-6 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 sm:pl-20 sm:pr-4 lg:pl-[calc(var(--rail-w)_+_1.5rem)] lg:pr-6 transition-[padding-left] duration-200 ease-out motion-reduce:transition-none"
+        className="max-w-[1440px] mx-auto px-3 sm:px-4 mt-8 pt-6 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 sm:pl-20 sm:pr-4 lg:pl-[calc(var(--rail-w)_+_1.5rem)] lg:pr-6 transition-[padding-left] duration-200 ease-out motion-reduce:transition-none"
       />
     </div>
   );

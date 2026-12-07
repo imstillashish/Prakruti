@@ -6,9 +6,9 @@ import type { NavPage } from '@/types';
 export type NavGroup = 'weather' | 'trust' | 'build';
 
 export const NAV_GROUP_LABELS: Record<NavGroup, string> = {
-  weather: 'The weather',
-  trust: 'Can you trust it',
-  build: 'Build on it',
+  weather: 'Operate',
+  trust: 'Understand',
+  build: 'System',
 };
 
 /**

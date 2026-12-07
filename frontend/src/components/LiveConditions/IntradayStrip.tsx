@@ -1,7 +1,9 @@
 'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { monotonePath } from '@/components/spectrumui/charts/chart-engine';
 import { useNow, istClock } from '@/lib/useNow';
+import { INK, SURFACE } from '@/lib/palette';
 import type { LiveConditions } from '@/lib/api';
 
 /** A sparkline, not a chart panel. */
@@ -28,14 +30,6 @@ function clockMinutes(hhmm: string | null): number | null {
 /**
  * The station's temperature over the last 12 hours, at the 15-minute steps the
  * feed publishes, with a cursor pinned to now.
- *
- * The right edge is the clock, not the last sample, so the window never quietly
- * goes stale — it slides as time passes. The final point is the station's own
- * current reading, so the closing segment is the live edge: it stretches until
- * the next 15-minute sample lands and takes its place.
- *
- * Only temperature is drawn. Rain over a dry day is a flat line at zero and
- * wind is a different scale; one honest variable reads better than three.
  */
 export function IntradayStrip({ live }: { live: LiveConditions }) {
   const now = useNow(1000);
@@ -54,16 +48,11 @@ export function IntradayStrip({ live }: { live: LiveConditions }) {
     return () => ro.disconnect();
   }, []);
 
-  // `recent` is optional on the wire — a payload without history must cost the
-  // strip, not the page.
   const recent = live.recent ?? [];
   const samples = recent
     .map((p) => ({ m: clockMinutes(p.time), v: p.temperature }))
     .filter((p): p is { m: number; v: number } => p.m != null && p.v != null);
 
-  // The feed stamps local wall-clock times with no date, so a window that
-  // crosses midnight reads as going backwards. Carrying each point into the
-  // previous one's frame restores an ordered axis.
   const axis: number[] = [];
   for (const s of samples) {
     const prev = axis[axis.length - 1];
@@ -108,12 +97,10 @@ export function IntradayStrip({ live }: { live: LiveConditions }) {
 
   return (
     <div className="w-full">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 font-mono text-[11.5px]">
-        <span className="tracking-[0.01em] text-muted-foreground">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 font-mono text-xs">
+        <span className="text-muted-foreground">
           Last 12h · 15-min
         </span>
-        {/* Tight on a phone: the label and the clock have to share one line, and
-            the clock is the part that has to stay. */}
         <span className="flex items-baseline gap-x-2 tabular-nums">
           {nowValue != null && (
             <span className="text-xs font-semibold text-foreground">{nowValue.toFixed(1)} °C</span>
@@ -148,11 +135,9 @@ export function IntradayStrip({ live }: { live: LiveConditions }) {
             aria-hidden
           >
             <defs>
-              {/* Ink, not the temperature scale: a mild afternoon is not a
-                  hazard, and the scale's warm end means exactly that. */}
               <linearGradient id="intraday-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#171717" stopOpacity={0.1} />
-                <stop offset="100%" stopColor="#171717" stopOpacity={0} />
+                <stop offset="0%" stopColor={INK.primary} stopOpacity={0.1} />
+                <stop offset="100%" stopColor={INK.primary} stopOpacity={0} />
               </linearGradient>
             </defs>
 
@@ -160,13 +145,12 @@ export function IntradayStrip({ live }: { live: LiveConditions }) {
             <path
               d={geom.line}
               fill="none"
-              stroke="#171717"
+              stroke={INK.primary}
               strokeWidth={1.75}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
 
-            {/* The cursor: at the right edge because that edge is the clock. */}
             {geom.livePoint ? (
               <>
                 <line
@@ -174,15 +158,15 @@ export function IntradayStrip({ live }: { live: LiveConditions }) {
                   y1={PAD_Y - 2}
                   x2={geom.livePoint.x}
                   y2={size.h}
-                  stroke="#171717"
+                  stroke={INK.primary}
                   strokeWidth={1.5}
                 />
                 <circle
                   cx={geom.livePoint.x}
                   cy={geom.livePoint.y}
                   r={3.5}
-                  fill="#171717"
-                  stroke="#ffffff"
+                  fill={INK.primary}
+                  stroke={SURFACE.card}
                   strokeWidth={2}
                 />
               </>

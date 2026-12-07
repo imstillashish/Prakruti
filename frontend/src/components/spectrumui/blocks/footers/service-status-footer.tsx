@@ -126,16 +126,10 @@ export function ServiceStatusFooter({
   href={statusHref}
   className="group inline-flex w-fit items-center gap-2.5 rounded-full border border-black/[0.09] py-1.5 pl-2.5 pr-3.5 transition-colors duration-200 hover:border-black/[0.18] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-neutral-400  "
   >
-  <span className="relative grid size-2.5 shrink-0 place-items-center">
   <span
   aria-hidden
-  className={cn(
-  'absolute inset-0 rounded-full animate-[su-status-pulse_2.4s_ease-in-out_infinite] motion-reduce:animate-none',
-  summary.dot,
-  )}
+  className={cn('h-1.5 w-3 shrink-0 rounded-xs border border-border/60 shadow-2xs', summary.dot)}
   />
-  <span aria-hidden className={cn('size-1.5 rounded-full', summary.dot)} />
-  </span>
   <span className="text-[12.5px] font-medium tracking-[-0.1px]">
   {allClear ? 'All systems operational' : `${summary.label} — see status`}
   </span>
@@ -167,7 +161,7 @@ export function ServiceStatusFooter({
   <span className="flex min-w-0 items-center gap-1.5">
   <span
   aria-hidden
-  className={cn('size-1.5 shrink-0 rounded-full', tone.dot)}
+  className={cn('h-1.5 w-3 shrink-0 rounded-xs border border-border/60 shadow-2xs', tone.dot)}
   />
   <span className="truncate text-[12.5px] font-medium">{service.name}</span>
   </span>
@@ -178,7 +172,7 @@ export function ServiceStatusFooter({
   <div className="mt-3">
   <UptimeBars service={service} />
   </div>
-  <div className="mt-2 flex items-center justify-between font-mono text-[12px] uppercase tracking-[0.07em] text-muted-foreground ">
+  <div className="mt-2 flex items-center justify-between font-mono text-[12px] text-muted-foreground ">
   <span>{service.history.length} days ago</span>
   <span>{tone.label}</span>
   <span>Today</span>
@@ -196,7 +190,7 @@ export function ServiceStatusFooter({
   key={service.name}
   className="inline-flex items-center gap-2 rounded-full border border-black/[0.07] py-1.5 pl-2.5 pr-3 transition-colors duration-150 hover:border-black/[0.13]  "
   >
-  <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', tone.dot)} />
+  <span aria-hidden className={cn('h-1.5 w-3 shrink-0 rounded-xs border border-border/60 shadow-2xs', tone.dot)} />
   <span className="whitespace-nowrap text-[12.5px] font-medium">
   {service.name}
   </span>

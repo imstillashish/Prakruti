@@ -2,10 +2,11 @@
 import { Fragment, useEffect, useState } from 'react';
 import type { LeaderboardRow, ModelCard } from '@/lib/api';
 import { getModelLeaderboard } from '@/lib/api';
-import { SERIES } from '@/lib/palette';
+import { METHOD_COLOR, SERIES } from '@/lib/palette';
 import type { ModelName } from '@/lib/palette';
 import type { LeaderboardCategory } from './types';
 import { ModelEmblem } from '@/components/common/ModelEmblem';
+import { DeltaNumber } from '@/components/ui/delta-number';
 import { ModelSourceCard, SourceToggle } from './ModelSourceCard';
 
 interface PodiumMatrixProps {
@@ -129,15 +130,15 @@ export function PodiumMatrix({ onSelectCategory, cards }: PodiumMatrixProps) {
 
   if (error || matrix.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-card p-8 text-center text-sm font-mono text-muted-foreground">
-        Leaderboard unavailable — run ai/benchmark.py to publish outputs/leaderboard.csv.
+      <div className="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+        Leaderboard unavailable. Run <span className="font-mono">ai/benchmark.py</span> to publish <span className="font-mono">outputs/leaderboard.csv</span>.
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-2xs">
+      <div className="overflow-x-auto rounded-lg border border-border bg-card">
         <table className="w-full text-left text-sm border-collapse">
           <thead>
             <tr className="border-b border-border bg-muted/40 font-mono text-xs text-muted-foreground">
@@ -159,7 +160,7 @@ export function PodiumMatrix({ onSelectCategory, cards }: PodiumMatrixProps) {
                 >
                   <div className="flex items-center gap-1.5">
                     <span>{v.label}</span>
-                    <span className="text-[11.5px] text-muted-foreground/70 font-normal">
+                    <span className="text-[11.5px] text-muted-foreground font-normal">
                       ({v.unit})
                     </span>
                   </div>
@@ -172,13 +173,13 @@ export function PodiumMatrix({ onSelectCategory, cards }: PodiumMatrixProps) {
               const mKey = row.method.toUpperCase();
               const seriesColor =
                 SERIES[mKey as ModelName] ||
-                (row.tier === 'blend' ? '#0d74ce' : '#64748b');
+                (row.tier === 'blend' ? METHOD_COLOR.blend : METHOD_COLOR.baseline);
 
               return (
                 <Fragment key={row.method}>
                 <tr
                   className={`transition-colors hover:bg-muted/20 ${
-                    row.tier === 'blend' ? 'bg-primary/[0.03]' : ''
+                    row.tier === 'blend' ? 'bg-action-soft/40' : ''
                   }`}
                 >
                   {/* Method Cell */}
@@ -193,11 +194,11 @@ export function PodiumMatrix({ onSelectCategory, cards }: PodiumMatrixProps) {
                         {METHOD_LABELS[row.method] || row.method}
                       </span>
                       {row.tier === 'blend' && (
-                        <span className="text-[11.5px] font-mono font-semibold uppercase px-1.5 py-0.5 rounded-xs bg-primary/10 text-primary border border-primary/20">
+                        <span className="text-[11.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs bg-action-soft text-action-hover border border-action/20">
                           ours
                         </span>
                       )}
-                      <span className="text-[11.5px] font-mono uppercase px-1.5 py-0.5 rounded-xs bg-muted text-muted-foreground border border-border">
+                      <span className="text-[11.5px] font-mono px-1.5 py-0.5 rounded-xs bg-muted text-muted-foreground border border-border">
                         {row.tier}
                       </span>
                       <SourceToggle
@@ -252,16 +253,20 @@ export function PodiumMatrix({ onSelectCategory, cards }: PodiumMatrixProps) {
                               cell.rank === 1
                                 ? 'bg-success/15 text-data-ok-text border border-success/20'
                                 : cell.rank === 2
-                                ? 'bg-primary/10 text-primary border border-primary/20'
+                                ? 'bg-action-soft text-action-hover border border-action/20'
                                 : 'bg-muted text-muted-foreground border border-border'
                             }`}
                           >
                             #{cell.rank}
                           </span>
                           <div>
-                            <div className="font-semibold text-foreground text-xs">
-                              {cell.mae.toFixed(2)}
-                            </div>
+                            <DeltaNumber
+                              value={cell.mae}
+                              decimals={2}
+                              goodDirection="down"
+                              showDelta={false}
+                              valueClassName="font-semibold text-foreground text-xs"
+                            />
                             {cell.rank_low !== null && cell.rank_high !== null && (
                               <div className="text-[11.5px] text-muted-foreground">
                                 {cell.rank_low}↔{cell.rank_high}
@@ -291,15 +296,16 @@ export function PodiumMatrix({ onSelectCategory, cards }: PodiumMatrixProps) {
         </table>
       </div>
 
-      <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs text-muted-foreground font-mono space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="bulletin-rule pt-3 text-xs text-muted-foreground space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
           <span>
             Sorted by 1st-place finishes (desc), then summed rank across all 3 variables (asc).
           </span>
           <span>Full window · All India</span>
         </div>
-        <div className="text-[12px] text-muted-foreground/80">
-          Each cell shows the rank and mean absolute error (MAE) evaluated against station observations. Click any column or cell to inspect its full scorecard.
+        <div className="text-[12px] text-muted-foreground leading-relaxed">
+          Each cell shows the rank and the average error, measured against station observations. Click any
+          column or cell to inspect its full scorecard.
         </div>
       </div>
     </div>

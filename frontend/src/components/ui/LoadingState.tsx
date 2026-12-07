@@ -53,7 +53,6 @@ export function LoadingState({
           className="block h-full w-1/2"
           style={{
             backgroundColor: 'var(--colorway-deep-ocean)',
-            backgroundImage: 'var(--colorway-ramp-ocean)',
           }}
         />
       </span>

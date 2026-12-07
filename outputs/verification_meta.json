@@ -29,6 +29,6 @@
     ]
   },
   "blend_weight_method": "inverse-train-MAE per (variable, city), train cutoff 2026-08-29 00:00:00, renormalized over present models",
-  "crps_note": "deterministic feeds: crps == mae; proper CRPS needs ensemble members",
-  "generated_at": "2026-11-06T12:19:03"
+  "crps_note": "These forecasts give one value, not a spread. So this score matches the average error.",
+  "generated_at": "2026-12-07T00:43:46"
 }

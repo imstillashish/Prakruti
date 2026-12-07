@@ -31,8 +31,8 @@ export function MorMark({ className, label }: MorMarkProps) {
     >
       <title>{label ?? 'Prakruti brand mark — the peacock'}</title>
       <desc>
-        The Prakruti peacock mark: a teal-crowned bird in profile, facing right,
-        with raindrop-shaped feather tips in the water signal colour.
+        The Prakruti peacock mark. A teal-crowned bird in profile, facing right.
+        Each feather tip is a raindrop.
       </desc>
 
       {/* Crown — three symmetric stems with teardrop tips */}
@@ -43,15 +43,15 @@ export function MorMark({ className, label }: MorMarkProps) {
       </g>
       {/* Larger teardrop tips — clearly raindrops at every size */}
       <path
-        style={{ fill: 'var(--data-rain, #0e7490)' }}
+        className="fill-data-rain"
         d="M 147 34 C 137 24 137 9 148 0 C 159 9 157 24 147 34 Z"
       />
       <path
-        style={{ fill: 'var(--data-rain, #0e7490)' }}
+        className="fill-data-rain"
         d="M 113 41 C 103 31 103 16 114 7 C 125 16 123 31 113 41 Z"
       />
       <path
-        style={{ fill: 'var(--data-rain, #0e7490)' }}
+        className="fill-data-rain"
         d="M 181 41 C 171 31 171 16 182 7 C 193 16 191 31 181 41 Z"
       />
 

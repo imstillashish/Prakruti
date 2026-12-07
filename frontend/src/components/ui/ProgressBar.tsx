@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { DATA } from '@/lib/palette';
 
 interface ProgressBarProps {
   value: number;
@@ -10,7 +11,7 @@ interface ProgressBarProps {
   label?: string;
 }
 
-export function ProgressBar({ value, max = 100, color = '#16a34a', height = 6, animated = true, className, label }: ProgressBarProps) {
+export function ProgressBar({ value, max = 100, color = DATA.ok, height = 6, animated = true, className, label }: ProgressBarProps) {
   const pct = Math.min(100, Math.max(0, (value / max) * 100));
   return (
     <div className={cn('w-full', className)}>

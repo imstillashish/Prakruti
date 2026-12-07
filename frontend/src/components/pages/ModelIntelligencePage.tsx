@@ -4,10 +4,11 @@ import { ModelContribution } from '@/components/ModelContribution';
 import { ModelComparison } from '@/components/ModelComparison';
 import { ModelTrajectories } from '@/components/ModelTrajectories';
 import { ModelSkillPanel } from '@/components/ModelSkill';
-import { Panel } from '@/components/shell/Panel';
 import { PageHeader } from '@/components/shell/PageHeader';
-import { Answer, More } from '@/components/plain/Plain';
+import { More } from '@/components/plain/Plain';
+import { ShaderButton } from '@/components/ui/ShaderButton';
 import { getWeights, getCityForecastsData, CITY_TO_STATE } from '@/lib/api';
+import { seriesColor } from '@/lib/palette';
 import type { RegionModelDominance } from '@/types';
 import { ArrowRight, MapPin, Sparkles } from '@/components/icons';
 export function ModelIntelligencePage() {
@@ -66,36 +67,36 @@ export function ModelIntelligencePage() {
           the write path. It sits at the top of the page because "any model can
           join" is the claim the six-model table below is evidence for. */}
       <More label="Add a model of your own">
-      <Panel
-        title="Bring your own model"
-        subtitle="Any forecast model can earn a seat in the blend — and be told what that seat is worth"
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <p className="max-w-[64ch] text-sm leading-relaxed text-muted-foreground">
-            POST a foreign model&apos;s hourly rows and Prakruti verifies it against observed weather
-            before it is admitted: RMSE and skill per variable, the weight inverse-RMSE weighting
-            would hand it, and what including it does to the blend&apos;s own error — all in the
-            response to that one request. Six models are blended today; a seventh is one call away.
-          </p>
+        <div className="bulletin-rule pt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1.5">
+            <h2 className="text-sm font-semibold text-foreground">Bring your own model</h2>
+            <p className="max-w-[64ch] text-sm leading-relaxed text-muted-foreground">
+              POST a foreign model&apos;s hourly rows and Prakruti verifies it against observed weather
+              before it is admitted: RMSE and skill per variable, the weight inverse-RMSE weighting
+              would hand it, and what including it does to the blend&apos;s own error, all in the
+              response to that one request. Six models are blended today; a seventh is one call away.
+            </p>
+          </div>
           <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-            <code className="rounded-md border border-border bg-secondary/40 px-2 py-1 font-mono text-[12px] text-foreground">
-              POST /api/models/&#123;model_id&#125;/forecasts
+            <code className="rounded-md border border-border bg-secondary/40 px-2.5 py-1.5 font-mono text-[12px] text-foreground">
+              POST /api/models/{'{model_id}'}/forecasts
             </code>
-            <button
+            <ShaderButton
               type="button"
+              variant="ocean"
+              size="md"
               data-nav="byom"
-              className="gradient-animated-ocean flex h-11 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="min-h-[44px]"
             >
               Post a model
               <ArrowRight size={15} />
-            </button>
+            </ShaderButton>
           </div>
         </div>
-      </Panel>
       </More>
 
       {/* The answer on this page is the weight split, so it leads. The three
-          views that explain it — comparison, trajectories, regional map — are
+          views that explain it (comparison, trajectories, regional map) are
           one disclosure each: on a tablet the four stacked panels measured
           3.7 viewport-heights, past the 3.0 budget. */}
       <ModelContribution />
@@ -113,28 +114,43 @@ export function ModelIntelligencePage() {
 
       {/* Regional dominance */}
       <More label="Which model leads, by region">
-      <Panel
-        title="Which model leads where"
-        subtitle="Across India, last cycle"
-        term="weight"
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="bulletin-rule pt-4 space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">Which model leads where</h2>
+            <span className="text-xs text-muted-foreground">Across India, last cycle</span>
+          </div>
           {dominance.length === 0 ? (
-            <div className="py-8 text-center text-xs font-mono text-muted-foreground sm:col-span-2 lg:col-span-3">
-              Regional dominance unavailable — the engine has not published weights for this cycle.
+            <div className="py-8 text-center text-xs text-muted-foreground">
+              Regional dominance unavailable: the engine has not published weights for this cycle.
             </div>
-          ) : dominance.map((r) => (
-            <div key={r.region} className="p-3 rounded-md bg-card border border-border">
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1 font-mono">
-                <MapPin size={11} className="text-data-rain" />
-                {r.region}
-              </div>
-              <div className="text-sm font-semibold text-foreground">{r.dominantModel}</div>
-              <div className="text-xs font-mono text-foreground mt-1 font-semibold">{r.confidence}% confidence</div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-border divide-y divide-border sm:divide-y-0">
+              {dominance.map((r) => (
+                <div
+                  key={r.region}
+                  className="py-3 sm:px-3 border-b border-border flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-0.5">
+                      <MapPin size={12} className="text-data-rain shrink-0" />
+                      <span className="truncate">{r.region}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-3 h-1.5 rounded-xs border border-border/60 shadow-2xs shrink-0"
+                        style={{ backgroundColor: seriesColor(r.dominantModel) }}
+                      />
+                      <span className="text-sm font-semibold text-foreground">{r.dominantModel}</span>
+                    </div>
+                  </div>
+                  <div className="text-xs font-mono tabular-nums text-foreground font-semibold shrink-0">
+                    {r.confidence}% agreement
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
-      </Panel>
       </More>
     </div>
   );

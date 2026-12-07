@@ -56,7 +56,7 @@ export function Modal({ open, onClose, title, children, size = 'md', className }
             <h2 className="text-base font-semibold text-foreground">{title}</h2>
             <button
               onClick={onClose}
-              className="rounded-md p-1 hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
+              className="inline-flex min-h-[44px] min-w-[44px] pointer-fine:min-h-0 pointer-fine:min-w-0 pointer-fine:h-8 pointer-fine:w-8 items-center justify-center rounded-md hover:bg-accent transition-colors text-muted-foreground hover:text-foreground touch-manipulation"
               aria-label="Close"
             >
               <X size={15} />

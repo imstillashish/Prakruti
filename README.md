@@ -35,7 +35,7 @@ cd Prakruti
 make dev
 ```
 
-That's it. `make dev` installs both services and starts them — API on `:5000`, dashboard on `:3000`.
+That's it. `make dev` installs both services and starts them — API on `:5001`, dashboard on `:3000`.
 
 > **Requires:** Python 3.10+ and Node 18+
 

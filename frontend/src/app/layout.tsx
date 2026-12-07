@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono, Noto_Sans_Devanagari } from 'next/font/google';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { MeshVisibility } from '@/components/shell/MeshVisibility';
 import { WelcomeSplash } from '@/components/WelcomeSplash';
 import { Agentation } from 'agentation';
+import { SURFACE } from '@/lib/palette';
 import './globals.css';
 
 const inter = Inter({
@@ -34,7 +34,7 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
 });
 
 export const viewport: Viewport = {
-  themeColor: '#ffffff',
+  themeColor: SURFACE.background,
   colorScheme: 'light',
   width: 'device-width',
   initialScale: 1,
@@ -102,9 +102,8 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${jetbrainsMono.variable} ${notoSansDevanagari.variable}`}
     >
-      <body className="min-h-screen bg-background text-foreground font-sans antialiased selection:bg-accent/15 selection:text-foreground">
+      <body className="min-h-screen bg-background text-foreground font-sans antialiased selection:bg-action-soft selection:text-foreground">
         <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
-        <MeshVisibility />
         <WelcomeSplash />
         {process.env.NODE_ENV === 'development' && <Agentation />}
       </body>

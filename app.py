@@ -1053,9 +1053,9 @@ def get_models_calibration():
     return jsonify({
         "calibration_layers": [
             {"name": "weighted_blend", "description":
-             "inverse-MAE lead weights blended per variable (operational blend)"},
+             "Weights each model by how accurate it has been for that lead time."},
             {"name": "rf_residual_correction", "description":
-             "Random Forest residual correction on the blend (operational hybrid)"},
+             "A random forest learns the leftover error and corrects the blend."},
         ],
         "bias_correction_diagnostic": bias_rows,
         "hybrid_vs_blend": hybrid_vs_blend,
@@ -1347,7 +1347,7 @@ def get_rpi():
             recommendations.append({
                 'id': f'{c_key}-rec-rain-1',
                 'title': 'Deploy SDRF & NDRF Water Rescue Battalions',
-                'description': f'Pre-position State Disaster Response Force inflatable boats & rescue personnel at low-lying riverine basins. Projected rainfall at {rain:.1f} mm/24h.',
+                'description': f'Requested rainfall reaches {rain:.1f} mm in 24 hours. Pre-position rescue boats and teams in low-lying riverine basins.',
                 'category': 'rain',
                 'priority': 'critical' if rain > 70 else 'high',
                 'department': 'Disaster Management Authority (SDMA / DDMA)',
@@ -1379,7 +1379,7 @@ def get_rpi():
             recommendations.append({
                 'id': f'{c_key}-rec-heat-1',
                 'title': 'Issue Heatwave Red Alert & Public Advisory',
-                'description': f'Broadcast urgent heat warnings via SMS, radio, and social media. Restrict heavy physical outdoor work between 11:30 AM and 03:30 PM. Temp: {temp:.1f}°C.',
+                'description': f'Temperature reaches {temp:.1f}°C. Broadcast heat warnings by SMS, radio and social media. Restrict heavy outdoor work from 11:30 AM to 03:30 PM.',
                 'category': 'heat',
                 'priority': 'critical' if temp >= 40 else 'high',
                 'department': 'Dept of Public Health & Family Welfare',
@@ -1411,7 +1411,7 @@ def get_rpi():
             recommendations.append({
                 'id': f'{c_key}-rec-wind-1',
                 'title': 'Secure High-Rise Hoardings & Structural Assets',
-                'description': f'Inspect and dismantle unauthorized temporary billboards, overhead hoardings, and construction scaffolding facing wind gusts of {wind:.1f} km/h.',
+                'description': f'Wind gusts reach {wind:.1f} km/h. Inspect and dismantle unsafe billboards, hoardings and scaffolding.',
                 'category': 'wind',
                 'priority': 'high' if wind > 35 else 'medium',
                 'department': 'Municipal Town Planning / Safety Wing',
@@ -1433,7 +1433,7 @@ def get_rpi():
             recommendations.append({
                 'id': f'{c_key}-rec-std-1',
                 'title': 'Standard Operational Readiness & Sensor Verification',
-                'description': 'All synoptic parameters within baseline thresholds. Maintain automated radar & rain-gauge calibration.',
+                'description': 'All readings stay within normal limits. Keep the radar and rain gauges calibrated.',
                 'category': 'general',
                 'priority': 'routine',
                 'department': 'State Meteorological Control Cell',

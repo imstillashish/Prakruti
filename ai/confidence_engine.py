@@ -12,14 +12,19 @@ Outputs:
 """
 
 import os
+import sys
+
 import numpy as np
 import pandas as pd
 from pathlib import Path
 
+# Runnable as a bare script (`python ai/confidence_engine.py`), which is how
+# the cache manager invokes it: put the repo root on sys.path first.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Model name mapping from raw source naming to standardized identifiers
 # Shared rename registry (full Open-Meteo id -> short id).
-from ai.model_registry import RENAME_MAP as MODEL_MAP
+from ai.model_registry import RENAME_MAP as MODEL_MAP  # noqa: E402
 
 # Lead day scoring lookup: Day 1 -> 100, Day 2 -> 80, Day 3 -> 60, Day 4 -> 50, Day 5 -> 40, Day 6 -> 30
 LEAD_SCORE_MAP = {
@@ -211,34 +216,39 @@ def generate_explanation(
     Automatically generates human-readable explanations based on model skill,
     ensemble agreement, lead time, and dominant model.
     Does NOT hardcode city names.
+
+    Copy contract (DESIGN.md, "Copy Contract"): one sentence, one idea. No
+    sentence over 16 words. No semicolons. No unexplained jargon in reader-
+    facing prose. The map tooltip shows these to a citizen, so the metric codes
+    live behind the sentence, not inside it.
     """
     lead_text = "short-range forecast" if lead_day == 1 else (
-        "48-hour forecast horizon" if lead_day == 2 else "extended Day 3 lead time"
+        "48-hour forecast horizon" if lead_day == 2 else "three-day outlook"
     )
 
     if confidence_label == 'Very High':
         if agreement_score >= 80:
-            return f"{dominant_model} has the highest historical skill, model agreement is strong, and this is a {lead_text}."
+            return f"{dominant_model} has the highest historical skill. The models agree closely. This is a {lead_text}."
         else:
-            return f"{dominant_model} exhibits outstanding regional skill, maintaining very high blend reliability for this {lead_text}."
+            return f"{dominant_model} has outstanding regional skill. The blend stays reliable for this {lead_text}."
     elif confidence_label == 'High':
         if agreement_score >= 80:
-            return f"{dominant_model} and ensemble members agree closely, while RMSE remains low for this region."
+            return f"{dominant_model} and the other models agree closely. The forecast error stays low here."
         elif lead_day == 1:
-            return f"{dominant_model} leads with strong short-range skill, with minor model spread in local precipitation."
+            return f"{dominant_model} leads on short-range skill. The models disagree slightly on local rain."
         else:
-            return f"Low regional RMSE supports {dominant_model} dominance, while the {lead_text} maintains stable predictability."
+            return f"{dominant_model} leads, and its error stays low. The {lead_text} remains predictable."
     elif confidence_label == 'Medium':
         if lead_day >= 3:
-            return f"Models show moderate disagreement and the forecast lead time reduces reliability."
+            return "The models disagree moderately. The longer lead time reduces reliability."
         elif agreement_score < 70:
-            return f"Inter-model spread indicates divergence between NWP forecasts despite {dominant_model} weighting."
+            return f"The models diverge, even though {dominant_model} carries the most weight."
         else:
-            return f"Moderate ensemble agreement and regional variability balance overall forecast confidence."
+            return "The models agree moderately. Regional variability balances the confidence."
     elif confidence_label == 'Low':
-        return "Large differences between models increase uncertainty despite blended prediction."
+        return "The models differ a lot. That widens the uncertainty."
     else:  # Very Low
-        return "Severe multi-model divergence and elevated historical error limit forecast confidence."
+        return "The models differ sharply. Their past error is high too."
 
 
 def generate_confidence_dataset(

@@ -43,5 +43,8 @@ jobs:
       - name: Install deps
         run: cd frontend && npm ci
 
+      - name: Copy lint
+        run: cd frontend && npm run lint:copy
+
       - name: Build
         run: cd frontend && npm run build

@@ -125,7 +125,7 @@ export function BackendConnectingIndicator() {
 
   return (
     <div
-      className="fixed top-28 sm:top-32 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 ease-out max-w-[92vw]"
+      className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 ease-out max-w-[92vw]"
       style={{
         opacity: visible ? 1 : 0,
         transform: `translate(-50%, ${visible ? '0px' : '-8px'}) scale(${visible ? 1 : 0.96})`,
@@ -150,7 +150,6 @@ export function BackendConnectingIndicator() {
               className="block h-full w-1/2"
               style={{
                 backgroundColor: 'var(--colorway-deep-ocean)',
-                backgroundImage: 'var(--colorway-ramp-ocean)',
               }}
             />
           </span>

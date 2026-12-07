@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Droplets, Thermometer, Wind } from '@/components/icons';
 import type { ForecastMetrics } from '@/types';
 import type { AdvisoryRecord } from '@/lib/api';
@@ -23,12 +23,10 @@ interface GuidanceCardItem {
 }
 
 function getGuidance(metrics: ForecastMetrics): GuidanceCardItem[] {
-  // Safe extraction with support for various key conventions
   const rainMm = (metrics as unknown as { rain_mm?: number })?.rain_mm ?? metrics.rainfall ?? 0;
   const tempMax = (metrics as unknown as { temp_max?: number })?.temp_max ?? metrics.temperature ?? 0;
   const windKmh = (metrics as unknown as { wind_kmh?: number })?.wind_kmh ?? metrics.wind ?? 0;
 
-  // 1. Rain & Commute Guidance
   let rainItem: GuidanceCardItem;
   if (rainMm >= 15) {
     rainItem = {
@@ -76,7 +74,6 @@ function getGuidance(metrics: ForecastMetrics): GuidanceCardItem[] {
     };
   }
 
-  // 2. Heat & Comfort Guidance
   let heatItem: GuidanceCardItem;
   if (tempMax >= 40) {
     heatItem = {
@@ -124,7 +121,6 @@ function getGuidance(metrics: ForecastMetrics): GuidanceCardItem[] {
     };
   }
 
-  // 3. Wind & Outdoor Safety Guidance
   let windItem: GuidanceCardItem;
   if (windKmh >= 45) {
     windItem = {
@@ -145,7 +141,7 @@ function getGuidance(metrics: ForecastMetrics): GuidanceCardItem[] {
       badge: 'Brisk Breeze',
       badgeClass: 'border-warning/30 bg-warning/5 text-warning',
       headline: 'Brisk surface breeze',
-      advice: 'Noticeable wind in open corridors. Normal transit; monitor conditions for dust drift in dry areas.',
+      advice: 'Noticeable wind in open corridors. Normal transit. Watch for dust drift in dry areas.',
       evidence: `${Math.round(windKmh)} km/h wind speed forecast`,
     };
   } else {
@@ -173,7 +169,7 @@ function GuidanceCard({ item }: { item: GuidanceCardItem }) {
             {item.icon}
             <span>{item.category}</span>
           </div>
-          <span className={`px-2 py-0.5 rounded-full text-[12px] font-mono border ${item.badgeClass}`}>
+          <span className={`px-2 py-0.5 rounded-full text-xs font-mono border ${item.badgeClass}`}>
             {item.badge}
           </span>
         </div>
@@ -184,8 +180,8 @@ function GuidanceCard({ item }: { item: GuidanceCardItem }) {
           {item.advice}
         </p>
       </div>
-      <div className="mt-3 pt-2 border-t border-border/60 text-[12px] font-mono flex items-center justify-between">
-        <span className="text-muted-foreground">Measured</span>
+      <div className="mt-3 pt-2 border-t border-border/60 text-xs font-mono flex items-center justify-between">
+        <span className="text-muted-foreground">Forecast</span>
         <span className="font-medium text-foreground">{item.evidence}</span>
       </div>
     </div>
@@ -193,6 +189,9 @@ function GuidanceCard({ item }: { item: GuidanceCardItem }) {
 }
 
 export function CitizenWeatherBrief({ metrics, city, advisories }: CitizenWeatherBriefProps) {
+  const [activeSlide, setActiveSlide] = useState(0);
+  const deckRef = useRef<HTMLDivElement>(null);
+
   if (!metrics) {
     return (
       <div className="border-t border-border p-4">
@@ -209,10 +208,16 @@ export function CitizenWeatherBrief({ metrics, city, advisories }: CitizenWeathe
     (a) => (!a.city || a.city.toLowerCase() === city.toLowerCase()) && a.severity === 'high'
   );
 
+  const handleDeckScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const stepWidth = Math.max(1, el.clientWidth * 0.8);
+    const next = Math.min(items.length - 1, Math.max(0, Math.round(el.scrollLeft / stepWidth)));
+    if (next !== activeSlide) setActiveSlide(next);
+  };
+
   return (
     <div className="border-t border-border p-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/70 pb-2 mb-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/70 pb-2 mb-2.5">
         <div>
           <h3 className="text-sm font-semibold text-foreground tracking-tight">
             What to do about it
@@ -220,18 +225,17 @@ export function CitizenWeatherBrief({ metrics, city, advisories }: CitizenWeathe
           <p className="text-xs text-muted-foreground mt-0.5">
             Commute, heat and outdoor guidance for {city}
             {metrics.updatedMinutesAgo != null && (
-              <span className="font-mono ml-1.5 text-[12px] text-muted-foreground/80">
-                • Updated {metrics.updatedMinutesAgo}m ago
+              <span className="font-mono ml-1.5 text-xs text-muted-foreground/80">
+                · Updated {metrics.updatedMinutesAgo}m ago
               </span>
             )}
           </p>
         </div>
-        <span className="text-[12px] font-mono text-muted-foreground">
-
+        <span className="sm:hidden font-mono text-xs text-muted-foreground tabular-nums">
+          {activeSlide + 1}/{items.length}
         </span>
       </div>
 
-      {/* High Severity Municipal Advisory Notice if available */}
       {highSeverityAdvisory && (
         <div className="mb-3 px-3 py-2 rounded-md border border-destructive/30 bg-destructive/5 flex items-start gap-2 text-xs text-destructive">
           <span className="font-semibold">{highSeverityAdvisory.headline}:</span>
@@ -239,17 +243,20 @@ export function CitizenWeatherBrief({ metrics, city, advisories }: CitizenWeathe
         </div>
       )}
 
-      {/* Responsive layout: Snap carousel on mobile, 3-column grid on tablet/desktop */}
-      <div className="sm:hidden carousel-snap-deck gap-3 pb-1 touch-pan-y -mx-1 px-1">
+      {/* Mobile horizontal snap deck with peek geometry */}
+      <div
+        ref={deckRef}
+        onScroll={handleDeckScroll}
+        className="sm:hidden carousel-snap-deck gap-3 pb-1 touch-pan-y -mx-1 px-1"
+      >
         {items.map((item) => (
-          <div key={item.key} className="w-[82vw] max-w-[320px] carousel-snap-item">
+          <div key={item.key} className="w-[80vw] max-w-[300px] carousel-snap-item">
             <GuidanceCard item={item} />
           </div>
         ))}
       </div>
 
-      {/* Desktop: three hairline-separated columns — a fourth card around each
-          one nested it inside the brief's own card and boxed every group. */}
+      {/* Tablet & Desktop: hairline-separated columns */}
       <div className="hidden sm:grid sm:grid-cols-3 sm:divide-x sm:divide-border">
         {items.map((item) => (
           <GuidanceCard key={item.key} item={item} />

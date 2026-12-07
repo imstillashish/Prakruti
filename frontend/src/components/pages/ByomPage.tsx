@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { Panel } from '@/components/shell/Panel';
-import DotGrid from '@/components/DotGrid';
+import { More } from '@/components/plain/Plain';
+import { LoadingButton } from '@/components/spectrumui/loading-button-dependencies';
+import { CodeBlock } from '@/components/ui/code-block';
 import {
   AlertTriangle,
   ArrowRight,
@@ -21,6 +23,7 @@ import {
   Wind,
 } from '@/components/icons';
 import {
+  API_BASE,
   EMPTY_BYOM_LIMITS,
   getByomRegistry,
   postByomForecasts,
@@ -40,12 +43,12 @@ const CHAIN = [
   {
     Icon: ShieldCheck,
     title: 'Verified against observed weather',
-    body: 'The rows are matched to actuals and scored the same way the six blended models are.',
+    body: 'Your rows are matched to actuals. They are scored the same way the six blended models are.',
   },
   {
     Icon: Layers,
     title: 'Weighted by measured skill',
-    body: 'Inverse-RMSE weighting prices the model against the incumbents for each variable.',
+    body: 'The engine prices your model against the incumbents for each variable.',
   },
   {
     Icon: Cpu,
@@ -77,8 +80,21 @@ export function ByomPage() {
   }, []);
 
   useEffect(() => {
-    loadRegistry();
-  }, [loadRegistry]);
+    let active = true;
+    getByomRegistry()
+      .then((reg) => {
+        if (active) {
+          setRegistry(reg);
+          setRegistryError(false);
+        }
+      })
+      .catch(() => {
+        if (active) setRegistryError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // The id rule comes from the server's own pattern rather than a copy, so the
   // input can never accept something the endpoint will reject.
@@ -141,37 +157,33 @@ export function ByomPage() {
     }
   }, [modelId, parsed.rows, loadRegistry]);
 
+  const curlSnippet = useMemo(() => {
+    const base = API_BASE.replace(/\/+$/, '');
+    const cleanId = modelId || BYOM_SAMPLE_MODEL_ID;
+    return `curl -X POST "${base}/api/models/${cleanId}/forecasts" \\\n  -H "Content-Type: application/json" \\\n  -d '${payload.replace(/\s+/g, ' ').trim()}'`;
+  }, [modelId, payload]);
+
   return (
     <div className="space-y-8">
       <PageHeader
         icon={Cpu}
         title="Your model"
-        answer="Send a model's hourly rows and the engine scores it before it is allowed into the blend — including what it would do to everyone else's forecast."
+        answer="Send a model's hourly rows. The engine scores it before it can join the blend."
         sub="No account, no waiting period. The verdict comes back in the response to the same request."
       />
 
-      <section className="hero-sky relative overflow-hidden rounded-lg border border-border px-5 py-6 sm:px-8 sm:py-7">
-        {/* ponytail: DotGrid keeps a rAF loop alive for as long as it is mounted,
-            and it has no offscreen pause. That is the same cost the welcome splash
-            already pays, and this band is one canvas on one tab — acceptable here.
-            Ceiling: many more ambient fields, or one on a page that lives open all
-            day. Upgrade path: gate the mount on an IntersectionObserver. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-70">
-          <DotGrid dotSize={3} gap={28} baseColor="#ffffff" activeColor="#0d74ce" proximity={120} speedTrigger={110} />
-        </div>
-
+      <section className="rounded-lg border border-border bg-card px-5 py-6 sm:px-8 sm:py-7">
         <div className="relative">
-          {/* Three claims, one line each: what makes an intake verdict trustworthy.
-              Supporting sentences stay tablet+; the claim itself never hides. */}
+          {/* Three claims, one line each: what makes an intake verdict trustworthy. */}
           <ul className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-3">
             {CHAIN.map(({ Icon, title, body }) => (
               <li key={title} className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-card">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-secondary/50">
                   <Icon size={15} className="text-action" />
                 </span>
                 <div className="min-w-0">
                   <div className="text-[13px] font-medium text-foreground">{title}</div>
-                  <p className="mt-0.5 hidden text-[12px] leading-relaxed text-foreground/70 sm:block">
+                  <p className="mt-0.5 hidden text-[12px] leading-relaxed text-muted-foreground sm:block">
                     {body}
                   </p>
                 </div>
@@ -180,24 +192,25 @@ export function ByomPage() {
           </ul>
 
           <div className="mt-5 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-center">
-            <button
+            <LoadingButton
               type="button"
+              loading={busy}
               onClick={submit}
               disabled={!ready}
-              className="gradient-animated-ocean flex h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-semibold transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+              className="min-h-[44px] px-5"
             >
-              {busy ? <RefreshCw size={15} className="animate-spin" /> : <Send size={15} />}
-              {busy ? 'Scoring…' : 'Run the sample'}
-            </button>
+              {!busy && <Send size={15} />}
+              <span>{busy ? 'Scoring…' : 'Run the sample'}</span>
+            </LoadingButton>
             <button
               type="button"
               data-nav="api"
-              className="flex h-11 items-center justify-center gap-2 rounded-md border border-input bg-card px-4 text-sm text-foreground transition-colors hover:bg-accent active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-input bg-card px-4 text-sm text-foreground transition-colors hover:bg-accent active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring touch-manipulation"
             >
               Raw endpoint in the API Explorer
               <ArrowRight size={15} />
             </button>
-            <span className="flex items-center gap-1.5 font-mono text-[11.5px] text-foreground/60">
+            <span className="flex items-center gap-1.5 font-mono text-[12px] text-muted-foreground">
               <Code2 size={12} />
               POST /api/models/{'{model_id}'}/forecasts
             </span>
@@ -281,7 +294,7 @@ export function ByomPage() {
           {idValid && !idTaken && (
             <p className="mt-3 flex items-start gap-2 text-xs text-destructive">
               <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-              {modelId} is a reserved or built-in id — pick another name.
+              {modelId} is a reserved or built-in id. Pick another name.
             </p>
           )}
           {idTaken && parsed.error && (
@@ -291,15 +304,17 @@ export function ByomPage() {
             </p>
           )}
 
-          <button
+          <LoadingButton
             type="button"
+            variant="outline"
+            loading={busy}
             onClick={submit}
             disabled={!ready}
-            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-md border border-input bg-card text-sm font-semibold text-foreground transition-colors hover:bg-accent active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+            className="mt-4 h-11 w-full bg-card font-semibold"
           >
-            {busy ? <RefreshCw size={15} className="animate-spin" /> : <Send size={15} />}
+            {!busy && <Send size={15} />}
             {busy ? 'Scoring…' : 'POST the rows'}
-          </button>
+          </LoadingButton>
         </Panel>
 
         <div className="space-y-4 lg:col-span-7">
@@ -317,10 +332,10 @@ export function ByomPage() {
           )}
 
           {!result && !failure && (
-            <Panel title="What comes back" subtitle="Scores, weight and blend impact — from the same POST">
+            <Panel title="What comes back" subtitle="Scores, weight and blend impact from the same POST">
               <p className="max-w-[58ch] text-sm leading-relaxed text-muted-foreground">
-                Nothing posted yet. The request on the left is a real day of Kanpur hours — run it
-                and this panel fills with the model’s error, its weight, and the blend impact.
+                Nothing posted yet. The request on the left is a real day of Kanpur hours. Run it and
+                this panel fills with the model’s error, its weight and the blend impact.
               </p>
               {registryError && (
                 <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
@@ -340,7 +355,7 @@ export function ByomPage() {
               className="space-y-4"
             >
               <Panel
-                title={`${result.model} — ${result.status === 'accepted' ? 'scored' : 'stored, not yet scoreable'}`}
+                title={`${result.model}: ${result.status === 'accepted' ? 'scored' : 'stored, not yet scoreable'}`}
                 subtitle={`${result.rows} rows accepted · ${result.cities} ${result.cities === 1 ? 'city' : 'cities'} · ${result.stored_rows} rows staged in total`}
               >
                 <div className="flex flex-wrap items-center gap-2">
@@ -352,7 +367,7 @@ export function ByomPage() {
                   ) : (
                     <span className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[12px] font-semibold text-data-watch">
                       <AlertTriangle size={12} />
-                      Staged — coverage too thin to score
+                      Staged (coverage too thin to score)
                     </span>
                   )}
                   <span className="font-mono text-[12px] text-muted-foreground">
@@ -377,7 +392,7 @@ export function ByomPage() {
               </Panel>
 
               {result.scores && (
-                <Panel title="Error against observed weather" subtitle="Lower is better; skill is 0–100 against the incumbents">
+                <Panel title="Error against observed weather" subtitle="Lower is better. Skill is 0–100 against the incumbents.">
                   <div className="divide-y divide-border">
                     {Object.entries(result.scores).map(([variable, score]) => {
                       const meta = VARIABLE_META[variable] ?? {
@@ -487,6 +502,15 @@ export function ByomPage() {
               )}
             </motion.div>
           )}
+          <More label="Call from your terminal (curl)">
+            <CodeBlock
+              code={curlSnippet}
+              language="bash"
+              title={`POST /api/models/${modelId || BYOM_SAMPLE_MODEL_ID}/forecasts`}
+              maxHeight="18rem"
+              tone="dark"
+            />
+          </More>
         </div>
       </div>
 
@@ -498,12 +522,12 @@ export function ByomPage() {
             {
               Icon: Code2,
               title: 'model_id outside the alphabet',
-              body: `${limits.model_id} — path separators and uppercase never reach the filesystem.`,
+              body: `${limits.model_id}: path separators and uppercase never reach the filesystem.`,
             },
             {
               Icon: ShieldCheck,
               title: 'Cities that are not monitored',
-              body: 'Every row’s city must exist in the 45-station registry, and datetimes must parse as ISO-8601.',
+              body: 'Every row’s city must exist in the 45-station registry. Datetimes must parse as ISO-8601.',
             },
             {
               Icon: AlertTriangle,
@@ -513,7 +537,7 @@ export function ByomPage() {
             {
               Icon: Layers,
               title: `Anything past ${limits.row_cap.toLocaleString('en-IN')} rows`,
-              body: 'Re-POSTing the same (city, datetime) replaces those hours instead of duplicating them, so coverage grows in pieces.',
+              body: 'Re-posting the same (city, datetime) replaces those hours instead of duplicating them. Coverage grows in pieces.',
             },
           ].map(({ Icon, title, body }) => (
             <li key={title} className="flex gap-3">
@@ -590,9 +614,8 @@ export function ByomPage() {
         )}
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="hidden max-w-[92ch] text-xs leading-relaxed text-muted-foreground sm:block">
-            Staged rows sit outside the production chain on purpose: the pipeline asserts gap-free
-            hourly groups and an exact match to the observed pair set, which a partially covered
-            foreign model cannot satisfy.
+            Staged rows sit outside the production chain on purpose. The pipeline expects gap-free
+            hourly groups. A partially covered model cannot satisfy that.
           </p>
           <a
             href="https://github.com/imstillashish/Prakruti/blob/main/docs/plans/2026-10-06-more-models.md"
@@ -600,7 +623,7 @@ export function ByomPage() {
             rel="noreferrer"
             className="flex h-11 shrink-0 items-center gap-1.5 text-xs text-text-link underline-offset-2 hover:underline lg:h-9"
           >
-            <span className="sm:hidden">Promotion is a deliberate step — </span>
+            <span className="sm:hidden">Promotion is a deliberate step: </span>
             the promotion path
             <ExternalLink size={11} />
           </a>

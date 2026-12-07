@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { AlertTriangle, CloudRain, ChevronRight, Flame, Wind, Thermometer } from '@/components/icons';
+import { AlertTriangle, CloudRain, Flame, Wind, Thermometer } from '@/components/icons';
 import type { IconComponent } from '@/components/icons';
 import { Panel } from '@/components/shell/Panel';
 import { Badge } from '@/components/ui/badge';
@@ -114,8 +114,8 @@ export function ExtremeWeatherPanel({ selectedCity = 'Kanpur', collapsibleOnPhon
             <LoadingState label="Loading hazard bulletins" rows={3} className="border-0 bg-transparent" />
           )}
           {!isLoading && events.length === 0 && (
-            <div className="py-8 text-center text-xs font-mono text-muted-foreground">
-              Hazard bulletin unavailable — the engine has not published this cycle.
+            <div className="py-8 text-center text-xs text-muted-foreground">
+              Hazard bulletin unavailable: the engine has not published this cycle.
             </div>
           )}
           {!isLoading && events.map((event, idx) => {
@@ -143,8 +143,8 @@ export function ExtremeWeatherPanel({ selectedCity = 'Kanpur', collapsibleOnPhon
                     ) : (
                       <span className="flex items-center justify-center font-mono text-xs text-muted-foreground">—</span>
                     )}
-                    <span className="text-[9px] font-mono font-medium text-muted-foreground tracking-[0.01em] mt-0.5">
-                      Risk Prob.
+                    <span className="text-[12px] font-medium text-muted-foreground mt-0.5">
+                      Risk prob.
                     </span>
                   </div>
 
@@ -153,16 +153,17 @@ export function ExtremeWeatherPanel({ selectedCity = 'Kanpur', collapsibleOnPhon
                     <div className="flex items-center gap-2 mb-1">
                       <Icon size={14} style={{ color, flexShrink: 0 }} />
                       <span className="text-xs font-bold text-foreground">{event.label}</span>
-                      <Badge variant={style.badge}>{event.severity.toUpperCase()}</Badge>
+                      <Badge variant={style.badge}>{event.severity}</Badge>
                     </div>
                     <div className="text-[12px] font-mono font-semibold text-muted-foreground mb-0.5">{event.window}</div>
                     <div className="text-[12px] text-muted-foreground leading-snug line-clamp-2">{event.description}</div>
-                    <div className="text-[11.5px] font-mono text-muted-foreground mt-1">
-                      Model Agreement: <span className="font-bold text-foreground">{event.confidence != null ? `${event.confidence}%` : '—'}</span>
+                    <div className="text-[12px] text-muted-foreground mt-1">
+                      Agreement / Confidence:{' '}
+                      <span className="font-mono font-bold text-foreground">
+                        {event.confidence != null ? `${event.confidence}%` : '—'}
+                      </span>
                     </div>
                   </div>
-
-                  <ChevronRight size={14} className="text-border shrink-0" />
                 </div>
               </div>
             );

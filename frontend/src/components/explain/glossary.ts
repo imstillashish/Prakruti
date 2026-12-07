@@ -1,11 +1,12 @@
 // One entry per term shown with an info-bubble. Reviewed as prose by the team.
+// copy-lint: allow-file — a tooltip explains the term, so it may name it.
 export type GlossaryEntry = { title: string; body: string };
 // `satisfies` (not a Record annotation) keeps the keys as literals so the
 // GlossaryKey union below comes out of the object itself.
 export const glossary = {
   rmse: {
     title: "Average Forecast Error (RMSE)",
-    body: "How far off the forecast typically is in real units (°C, mm, km/h). Smaller is better: think of it as hitting closer to the dartboard bullseye.",
+    body: "How far off the forecast typically is, in real units (°C, mm, km/h). Smaller is better. Think of it as hitting closer to the bullseye.",
   },
   uncertainty: {
     title: "Expected Range (±)",
@@ -21,19 +22,19 @@ export const glossary = {
   },
   rpi: {
     title: "Weather Danger Score (0–100)",
-    body: "A combined hazard score factoring rain, heat, and wind so disaster agencies and citizens know when to take precautions.",
+    body: "A combined hazard score across rain, heat and wind. It tells disaster agencies and citizens when to take precautions.",
   },
   leadDay: {
     title: "Forecast Horizon (D+1, D+2, D+3)",
-    body: "How many days ahead the forecast looks. D+1 is tomorrow, D+2 is two days ahead, and D+3 is three days ahead.",
+    body: "How many days ahead the forecast looks. D+1 is tomorrow. D+2 is two days ahead. D+3 is three days ahead.",
   },
   era5: {
     title: "Verified Historical Weather (ERA5)",
-    body: "A gold-standard weather archive combining satellite and station data, used as an answer key to check model accuracy.",
+    body: "A weather archive that combines satellite and station data. It is the answer key used to check model accuracy.",
   },
   models: {
     title: "The 6 Supercomputers",
-    body: "European ECMWF, American GFS, German ICON, Canadian GEM, Japan's JMA GSM and the UK Met Office Seamless, blended into one reliable answer.",
+    body: "Six models: ECMWF, GFS, ICON, GEM, JMA GSM and the UK Met Office Seamless. Prakruti blends them into one reliable answer.",
   },
   ensembleAgreement: {
     title: "Model Consensus",
@@ -41,7 +42,7 @@ export const glossary = {
   },
   nwp: {
     title: "Atmospheric Simulation (NWP)",
-    body: "Numerical Weather Prediction: physics-based atmospheric simulations calculated by international supercomputing centers.",
+    body: "Numerical Weather Prediction. Physics-based atmospheric simulations calculated by international supercomputing centres.",
   },
   skillScore: {
     title: "Accuracy Advantage",

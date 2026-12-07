@@ -7,6 +7,7 @@ import { CATEGORY_VARIABLE } from '../Leaderboard/types';
 import { Hero } from '../Leaderboard/Hero';
 import { Bench } from '../Leaderboard/Bench';
 import { SignalLeaders } from '../Leaderboard/SignalLeaders';
+import { AnimatedTabs } from '@/components/ui/animated-tabs';
 
 const CATEGORIES: { id: LeaderboardCategory; label: string }[] = [
   { id: 'overall', label: 'Overall' },
@@ -162,36 +163,24 @@ export function LeaderboardPage() {
   }, [cards, state]);
 
   return (
-    <div className="space-y-3 sm:space-y-6">
-      {/* 1. Hero Band with Atmospheric Sky-Blue wash & Cycle Rail */}
+    <div className="space-y-4 sm:space-y-6">
+      {/* 1. Quiet Forecast Bulletin Header & Cycle Rail */}
       <Hero meta={meta} />
 
       <p className="max-w-[68ch] text-[13.5px] leading-relaxed text-muted-foreground">
-        Read one column at a time. The blend is one of the rows, not a separate section — it competes
-        on the same hours as every other method, and it loses sometimes.
+        Read one column at a time. The blend is one of the rows. It competes on the same hours as
+        every other method. It loses sometimes.
       </p>
 
-      {/* 2. Category Navigation Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-none snap-x sm:pb-1">
-        {CATEGORIES.map((cat) => {
-          const isActive = state.category === cat.id;
-
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => handleStateChange({ category: cat.id })}
-              className={`h-10 min-h-[44px] px-5 rounded-md text-sm font-medium tracking-tight transition-all snap-start cursor-pointer select-none whitespace-nowrap ${
-                isActive
-                  ? 'gradient-animated-ocean text-white shadow-2xs font-semibold'
-                  : 'bg-card text-muted-foreground border border-border hover:text-foreground hover:bg-muted/40'
-              }`}
-            >
-              {cat.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* 2. Category Navigation Tabs */}
+      <AnimatedTabs
+        tabs={CATEGORIES}
+        activeTab={state.category}
+        onChange={(category) => handleStateChange({ category })}
+        layoutId="leaderboard-category"
+        variant="segment"
+        ariaLabel="Leaderboard category"
+      />
 
       {/* 3. Operational Bench Area */}
       <Bench
@@ -215,8 +204,8 @@ export function LeaderboardPage() {
 
       {/* 5. Mark attribution — logos are the owners' published files, identification only */}
       <p className="max-w-[68ch] text-[12px] leading-relaxed text-muted-foreground">
-        Model marks are published logos owned by ECMWF, DWD, NOAA (a registered trademark of the U.S.
-        Department of Commerce) and ECCC, shown for identification only. No endorsement is implied.
+        Model marks are published logos. ECMWF, DWD, NOAA and ECCC own them. They are shown for
+        identification only. No endorsement is implied.
       </p>
     </div>
   );

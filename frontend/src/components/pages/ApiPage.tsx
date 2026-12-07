@@ -1,9 +1,13 @@
 'use client';
+// copy-lint: allow-jargon — this is the API reference. Endpoint descriptions
+// name API vocabulary on purpose.
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { Terminal, Play, Copy, Check, Code2, Clock, Layers, Search, ExternalLink, ShieldCheck, CloudRain, Flame, Activity, AlertTriangle, RefreshCw } from '@/components/icons';
+import React, { useState, useMemo } from 'react';
+import { Terminal, Play, Copy, Check, Clock, Search } from '@/components/icons';
 import { PageHeader } from '@/components/shell/PageHeader';
-import { ShaderButton } from '@/components/ui/ShaderButton';
+import { LoadingButton } from '@/components/spectrumui/loading-button-dependencies';
+import { AnimatedTabs } from '@/components/ui/animated-tabs';
+import { CodeBlock } from '@/components/ui/code-block';
 import { API_BASE } from '@/lib/api';
 import { BYOM_SAMPLE_MODEL_ID, byomSampleBody } from '@/data/byomSample';
 
@@ -37,7 +41,7 @@ const ENDPOINTS: EndpointDef[] = [
     path: '/api/forecast',
     title: 'Blended Point Forecast',
     description:
-      'Returns the Kalman-blended multi-NWP weather forecast for a station, along with an hourly 72h timeline.',
+      'Returns the blended weather forecast for a station, along with an hourly 72h timeline.',
     params: [
       {
         name: 'city',
@@ -75,7 +79,7 @@ const ENDPOINTS: EndpointDef[] = [
     path: '/api/decision',
     title: 'Probabilistic Decision Quantiles',
     description:
-      'Provides probabilistic quantiles (P10, P50, P90), ensemble spread, and threshold exceedance probabilities.',
+      'Provides probabilistic quantiles, ensemble spread and threshold exceedance probabilities.',
     params: [
       {
         name: 'city',
@@ -202,7 +206,7 @@ const ENDPOINTS: EndpointDef[] = [
     path: '/api/weights',
     title: 'Lead-Aware Model Weights',
     description:
-      'Dynamic Kalman weight allocation across ECMWF, ICON, GFS, and GEM based on lead time and weather variable.',
+      'Dynamic weight allocation across ECMWF, ICON, GFS and GEM, based on lead time and variable.',
     params: [
       {
         name: 'city',
@@ -275,7 +279,7 @@ const ENDPOINTS: EndpointDef[] = [
     path: `/api/models/${BYOM_SAMPLE_MODEL_ID}/forecasts`,
     title: 'Bring Your Own Model',
     description:
-      'Post a foreign model\'s hourly rows and the engine verifies it against observed weather, prices the weight inverse-RMSE weighting would give it, and reports what it does to the blend\'s own error — in one call.',
+      'Post a foreign model\'s hourly rows. The engine verifies it against observed weather and prices the weight it would earn. The response also reports what it does to the blend\'s own error.',
     params: [],
     // The sample lives in data/byomSample.ts so this entry and the BYOM tab
     // cannot drift apart: the endpoint needs 24 hours matched to actuals before
@@ -447,27 +451,24 @@ export function ApiPage() {
 
   return (
     <div className="space-y-4">
-      {/* Header bar */}
       <PageHeader
         icon={Terminal}
         title="API"
         answer="Every number on this site comes from these endpoints. Run them here with your own city."
-        sub="Public, no key. Responses are the engine's own payloads, uninspected — the same bytes a client would get."
+        sub="Public, no key. Responses are the engine's own payloads, uninspected: the same bytes a client would get."
         action={
           <div className="flex items-center gap-2">
             <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-mono bg-card border border-border text-muted-foreground">
-              {/* The host is whatever the app itself talks to, so a local run
-                  does not advertise a Render host it is not querying. */}
               <span>Host: {hostLabel}</span>
             </span>
           </div>
         }
       />
 
-      {/* Main Viewport Grid: Zero-Outer-Scroll Pinned Console: h-[calc(100vh-12rem)] */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 h-auto md:h-[calc(100vh-12rem-4rem)] min-h-[580px] max-h-[860px]">
-        {/* Left Column (38% / 5 cols): Endpoint Navigator & Parameters */}
-        <div className="md:col-span-5 h-full flex flex-col rounded-lg border border-border bg-card overflow-hidden">
+      {/* Split console on lg+; stacks naturally on phone & tablet (<1024px) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-auto lg:h-[calc(100vh-16rem)] lg:min-h-[580px] lg:max-h-[860px]">
+        {/* Left Column (5 cols): Endpoint Navigator & Parameters */}
+        <div className="lg:col-span-5 lg:h-full flex flex-col rounded-lg border border-border bg-card overflow-hidden">
           {/* Endpoint Search Bar */}
           <div className="p-3 border-b border-border bg-secondary/30 shrink-0">
             <div className="relative">
@@ -476,14 +477,15 @@ export function ApiPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search endpoints…"
-                className="w-full pl-8 pr-3 py-1.5 rounded-md text-xs font-mono bg-card border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground"
+                aria-label="Search API endpoints"
+                className="w-full min-h-[44px] lg:min-h-[36px] pl-8 pr-3 rounded-md text-xs font-mono bg-card border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-action"
               />
-              <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 
-          {/* Endpoint List (Scrolls independently within left dock) */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-1 border-b border-border">
+          {/* Endpoint List */}
+          <div className="max-h-72 lg:max-h-none lg:flex-1 overflow-y-auto p-2 space-y-1 border-b border-border">
             {filteredEndpoints.map((ep) => {
               const isSelected = selectedEndpoint.id === ep.id;
               return (
@@ -491,25 +493,25 @@ export function ApiPage() {
                   key={ep.id}
                   type="button"
                   onClick={() => handleSelectEndpoint(ep)}
-                  className={`w-full p-2.5 rounded-md text-left transition-colors cursor-pointer border ${
+                  className={`w-full min-h-[44px] p-2.5 rounded-md text-left transition-colors cursor-pointer border touch-manipulation ${
                     isSelected
-                      ? 'bg-foreground text-background border-foreground shadow-xs'
+                      ? 'bg-action-soft text-action-hover border-action/30'
                       : 'bg-card hover:bg-secondary border-transparent'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1 mb-1">
+                  <div className="flex items-center justify-between gap-2 mb-1">
                     <span
                       className={`text-[12px] font-mono font-bold px-1.5 py-0.5 rounded ${
                         isSelected
-                          ? 'bg-background/20 text-background'
+                          ? 'bg-action text-white'
                           : 'bg-secondary text-foreground'
                       }`}
                     >
                       {ep.method}
                     </span>
                     <span
-                      className={`text-[11.5px] font-mono truncate ${
-                        isSelected ? 'text-background/80' : 'text-muted-foreground'
+                      className={`text-[12px] font-mono truncate ${
+                        isSelected ? 'text-action-hover' : 'text-muted-foreground'
                       }`}
                     >
                       {ep.path}
@@ -517,7 +519,7 @@ export function ApiPage() {
                   </div>
                   <div
                     className={`text-xs font-medium truncate ${
-                      isSelected ? 'text-background' : 'text-foreground'
+                      isSelected ? 'text-action-hover font-semibold' : 'text-foreground'
                     }`}
                   >
                     {ep.title}
@@ -527,11 +529,11 @@ export function ApiPage() {
             })}
           </div>
 
-          {/* Parameters Form & Execute CTA (Pinned at bottom of left dock) */}
+          {/* Parameters Form & Execute CTA */}
           <div className="p-3.5 bg-card shrink-0 space-y-3">
             <div className="flex items-center justify-between text-xs font-semibold text-foreground">
               <span>Request Parameters</span>
-              <span className="text-[11.5px] font-mono text-muted-foreground">
+              <span className="text-[12px] font-mono text-muted-foreground">
                 {selectedEndpoint.params.length === 0 ? 'No params required' : `${selectedEndpoint.params.length} configurable`}
               </span>
             </div>
@@ -545,11 +547,12 @@ export function ApiPage() {
                     </label>
                     {p.options ? (
                       <select
+                        aria-label={p.name}
                         value={paramValues[p.name] || p.defaultValue}
                         onChange={(e) =>
                           setParamValues({ ...paramValues, [p.name]: e.target.value })
                         }
-                        className="px-2 py-1 rounded text-xs font-mono bg-secondary border border-border text-foreground focus:outline-none cursor-pointer max-w-[150px]"
+                        className="min-h-[44px] lg:min-h-[34px] px-2.5 rounded-md text-xs font-mono bg-secondary border border-border text-foreground focus:outline-none cursor-pointer max-w-[160px]"
                       >
                         {p.options.map((opt) => (
                           <option key={opt} value={opt}>
@@ -560,11 +563,12 @@ export function ApiPage() {
                     ) : (
                       <input
                         type="text"
+                        aria-label={p.name}
                         value={paramValues[p.name] || p.defaultValue}
                         onChange={(e) =>
                           setParamValues({ ...paramValues, [p.name]: e.target.value })
                         }
-                        className="px-2 py-1 rounded text-xs font-mono bg-secondary border border-border text-foreground focus:outline-none w-32"
+                        className="min-h-[44px] lg:min-h-[34px] px-2.5 rounded-md text-xs font-mono bg-secondary border border-border text-foreground focus:outline-none w-36"
                       />
                     )}
                   </div>
@@ -572,94 +576,68 @@ export function ApiPage() {
               </div>
             )}
 
-            {/* Execute Button */}
-            <ShaderButton
-              variant="ocean"
+            <LoadingButton
+              type="button"
+              loading={isExecuting}
               onClick={handleExecute}
-              disabled={isExecuting}
-              className="w-full text-xs font-mono font-bold"
+              className="w-full min-h-[44px] text-xs font-mono font-bold touch-manipulation"
             >
               {isExecuting ? (
-                <>
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Querying the engine…</span>
-                </>
+                <span>Querying the engine…</span>
               ) : (
                 <>
                   <Play className="w-3.5 h-3.5 fill-current" />
                   <span>Execute Request</span>
                 </>
               )}
-            </ShaderButton>
+            </LoadingButton>
           </div>
         </div>
 
-        {/* Right Column (62% / 7 cols): Live Inspector Console */}
-        <div className="md:col-span-7 h-full flex flex-col rounded-lg border border-border bg-card overflow-hidden">
+        {/* Right Column (7 cols): Live Inspector Console */}
+        <div className="lg:col-span-7 lg:h-full flex flex-col rounded-lg border border-border bg-card overflow-hidden">
           {/* Pinned Top Bar: Live URL Strip & Tab Controls */}
           <div className="p-3 border-b border-border bg-secondary/30 shrink-0 space-y-2.5">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[11.5px] font-mono font-bold bg-foreground text-background">
+              <span className="px-2 py-1 rounded text-[12px] font-mono font-bold bg-foreground text-background shrink-0">
                 {selectedEndpoint.method}
               </span>
-              <div className="flex-1 font-mono text-xs text-foreground bg-card px-2.5 py-1 rounded border border-border truncate select-all">
+              <div className="flex-1 min-w-0 font-mono text-xs text-foreground bg-card px-2.5 py-2 rounded border border-border truncate select-all">
                 {currentUrl}
               </div>
               <button
                 type="button"
                 onClick={() => copyToClipboard(currentUrl, 'url')}
-                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
+                aria-label="Copy Request URL"
+                className="min-h-[44px] min-w-[44px] lg:min-h-[34px] lg:min-w-[34px] flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer touch-manipulation shrink-0"
                 title="Copy Request URL"
               >
-                {copiedType === 'url' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedType === 'url' ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
               </button>
             </div>
 
             {/* Inspector Tab Switcher */}
-            <div className="flex items-center justify-between">
-              <div className="flex rounded-md bg-secondary p-0.5 text-xs font-medium border border-border">
-                <button
-                  type="button"
-                  onClick={() => setInspectorTab('response')}
-                  className={`px-3 py-1 rounded-sm transition-colors cursor-pointer text-xs ${
-                    inspectorTab === 'response'
-                      ? 'bg-action-soft text-action-pressed font-semibold'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Live Response
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInspectorTab('snippets')}
-                  className={`px-3 py-1 rounded-sm transition-colors cursor-pointer text-xs ${
-                    inspectorTab === 'snippets'
-                      ? 'bg-action-soft text-action-pressed font-semibold'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Code Snippets
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInspectorTab('schema')}
-                  className={`px-3 py-1 rounded-sm transition-colors cursor-pointer text-xs ${
-                    inspectorTab === 'schema'
-                      ? 'bg-action-soft text-action-pressed font-semibold'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Schema Reference
-                </button>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <AnimatedTabs
+                tabs={[
+                  { id: 'response', label: 'Live Response' },
+                  { id: 'snippets', label: 'Code Snippets' },
+                  { id: 'schema', label: 'Schema Reference' },
+                ]}
+                activeTab={inspectorTab}
+                onChange={setInspectorTab}
+                layoutId="api-inspector-tabs"
+                size="sm"
+                ariaLabel="API inspector sections"
+              />
 
               {/* Status and Latency Indicators */}
               {inspectorTab === 'response' && (
                 <div className="flex items-center gap-2 text-xs font-mono">
                   <span
-                    className={`px-2 py-0.5 rounded text-[11.5px] font-bold ${
+                    className={`px-2 py-0.5 rounded text-[12px] font-bold ${
                       responseStatus === 200
-                        ? 'bg-action-soft text-data-ok-text border border-success/30'
+                        ? 'bg-success/10 text-data-ok-text border border-success/30'
                         : 'bg-destructive/10 text-destructive border border-destructive/30'
                     }`}
                   >
@@ -679,86 +657,42 @@ export function ApiPage() {
           {/* Inspector Content Viewport */}
           <div className="flex-1 overflow-y-auto p-3.5 bg-card">
             {inspectorTab === 'response' ? (
-              <div className="relative">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono text-muted-foreground">
-                    JSON Response Body:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      copyToClipboard(JSON.stringify(responseData, null, 2), 'json')
-                    }
-                    className="flex items-center gap-1 text-[12px] font-mono text-muted-foreground hover:text-foreground px-2 py-1 rounded bg-secondary cursor-pointer"
-                  >
-                    {copiedType === 'json' ? (
-                      <>
-                        <Check size={11} className="text-data-ok-text" />
-                        <span className="text-data-ok-text font-bold">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy size={11} />
-                        <span>Copy JSON</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <pre className="p-3.5 rounded-md bg-secondary/50 border border-border text-xs font-mono text-foreground overflow-x-auto leading-relaxed select-all">
-                  {JSON.stringify(responseData, null, 2)}
-                </pre>
-              </div>
+              <CodeBlock
+                code={JSON.stringify(responseData, null, 2)}
+                language="json"
+                title="JSON Response Body"
+                copyLabel="Copy JSON"
+                maxHeight="26rem"
+                tone="dark"
+              />
             ) : inspectorTab === 'snippets' ? (
               <div className="space-y-3">
-                {/* Language Switcher */}
-                <div className="flex gap-1.5">
-                  {(['curl', 'python', 'ts'] as const).map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => setSnippetLanguage(lang)}
-                      className={`px-3 py-2 min-h-[44px] sm:min-h-[36px] flex items-center rounded text-xs font-mono transition-colors cursor-pointer touch-manipulation border ${
-                        snippetLanguage === lang
-                          ? 'bg-action-soft text-action-pressed font-bold border-action/30'
-                          : 'bg-secondary text-muted-foreground hover:text-foreground border-transparent'
-                      }`}
-                    >
-                      {lang === 'ts' ? 'TypeScript' : lang}
-                    </button>
-                  ))}
-                </div>
+                <AnimatedTabs
+                  tabs={[
+                    { id: 'curl', label: 'curl' },
+                    { id: 'python', label: 'python' },
+                    { id: 'ts', label: 'TypeScript' },
+                  ]}
+                  activeTab={snippetLanguage}
+                  onChange={setSnippetLanguage}
+                  layoutId="api-snippet-lang"
+                  size="sm"
+                  ariaLabel="Snippet language"
+                />
 
-                <div className="relative">
-                  <div className="flex justify-end mb-1.5">
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(snippetCode, 'snippet')}
-                      className="flex items-center gap-1 text-[12px] font-mono text-muted-foreground hover:text-foreground px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] rounded bg-secondary cursor-pointer touch-manipulation"
-                    >
-                      {copiedType === 'snippet' ? (
-                        <>
-                          <Check size={11} className="text-data-ok-text" />
-                          <span className="text-data-ok-text font-bold">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={11} />
-                          <span>Copy Code</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <pre className="p-3.5 rounded-md bg-secondary/50 border border-border text-xs font-mono text-foreground overflow-x-auto leading-relaxed select-all">
-                    {snippetCode}
-                  </pre>
-                </div>
+                <CodeBlock
+                  code={snippetCode}
+                  language={snippetLanguage === 'ts' ? 'typescript' : snippetLanguage}
+                  title={selectedEndpoint.path}
+                  copyLabel="Copy Code"
+                  maxHeight="24rem"
+                  tone="dark"
+                />
               </div>
             ) : (
               <div className="space-y-3.5">
                 <div>
-                  <h4 className="text-xs font-semibold text-foreground mb-1">
+                  <h4 className="text-sm font-semibold text-foreground mb-1">
                     {selectedEndpoint.title}
                   </h4>
                   <p className="text-xs text-muted-foreground leading-relaxed">
@@ -766,14 +700,14 @@ export function ApiPage() {
                   </p>
                 </div>
 
-                <div className="border border-border rounded-md overflow-hidden">
+                <div className="border border-border rounded-md overflow-x-auto">
                   <table className="w-full text-xs font-mono">
                     <thead className="bg-secondary text-muted-foreground text-left border-b border-border">
                       <tr>
-                        <th className="p-2">Param</th>
-                        <th className="p-2">Type</th>
-                        <th className="p-2">Required</th>
-                        <th className="p-2">Description</th>
+                        <th className="p-2.5">Param</th>
+                        <th className="p-2.5">Type</th>
+                        <th className="p-2.5">Required</th>
+                        <th className="p-2.5">Description</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -786,16 +720,16 @@ export function ApiPage() {
                       ) : (
                         selectedEndpoint.params.map((p) => (
                           <tr key={p.name} className="hover:bg-secondary/30">
-                            <td className="p-2 font-bold text-foreground">{p.name}</td>
-                            <td className="p-2 text-muted-foreground">{p.type}</td>
-                            <td className="p-2">
+                            <td className="p-2.5 font-bold text-foreground">{p.name}</td>
+                            <td className="p-2.5 text-muted-foreground">{p.type}</td>
+                            <td className="p-2.5">
                               {p.required ? (
                                 <span className="text-destructive font-bold">Yes</span>
                               ) : (
                                 <span className="text-muted-foreground">No</span>
                               )}
                             </td>
-                            <td className="p-2 text-muted-foreground">{p.description}</td>
+                            <td className="p-2.5 font-sans text-muted-foreground">{p.description}</td>
                           </tr>
                         ))
                       )}

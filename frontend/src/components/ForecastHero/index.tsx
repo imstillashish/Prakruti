@@ -1,47 +1,41 @@
 'use client';
+// copy-lint: allow-jargon — the technical-evidence drawer is the reader's
+// explicit request for model-internal vocabulary.
+
 import { useState, useEffect, useRef } from 'react';
-import { CloudRain, RefreshCw, ShieldCheck, Activity, Thermometer, Wind, Sun, Search, ChevronDown, ArrowRight } from '@/components/icons';
-import { ShaderButton } from '@/components/ui/ShaderButton';
+import {
+  CloudRain,
+  RefreshCw,
+  ShieldCheck,
+  Activity,
+  Thermometer,
+  Wind,
+  Sun,
+  Search,
+  ChevronDown,
+  ArrowRight,
+} from '@/components/icons';
+import { DeltaNumber } from '@/components/ui/delta-number';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { motion, AnimatePresence } from 'motion/react';
 import { Explain } from '@/components/explain/Explain';
 import { WhyForecastModal } from '@/components/WhyForecast';
 import { CitizenWeatherBrief } from './CitizenWeatherBrief';
 import { LiveConditionsBand } from '@/components/LiveConditions';
-import { getAdvisories, getDecision, getForecastMetrics, getMetadata, getTimelineData, formatLastUpdated } from '@/lib/api';
+import {
+  getAdvisories,
+  getDecision,
+  getForecastMetrics,
+  getMetadata,
+  getTimelineData,
+  formatLastUpdated,
+} from '@/lib/api';
 import type { AdvisoryRecord, DecisionPayload } from '@/lib/api';
 import { monotonePath, EASE, usePrefersReducedMotion } from '@/components/spectrumui/charts/chart-engine';
 import type { ForecastMetrics, TimelinePoint } from '@/types';
-import { DATA } from '@/lib/palette';
+import { BORDER, DATA, INK, SURFACE } from '@/lib/palette';
 
-function AnimatedNumber({ value, decimals = 0 }: { value: number; decimals?: number }) {
-  // rAF is throttled to zero in background tabs/webviews — setTimeout still
-  // fires there, so the count-up can't stall at 0.
-  const [display, setDisplay] = useState(value);
-  const ref = useRef(value);
-
-  useEffect(() => {
-    const start = ref.current;
-    const end = value;
-    if (start === end) return;
-    const duration = 600;
-    const startTime = Date.now();
-
-    const tick = () => {
-      const elapsed = Date.now() - startTime;
-      const t = Math.min(elapsed / duration, 1);
-      const ease = 1 - Math.pow(1 - t, 3);
-      setDisplay(parseFloat((start + (end - start) * ease).toFixed(decimals)));
-      if (t < 1) setTimeout(tick, 16);
-      else ref.current = end;
-    };
-    tick();
-  }, [value, decimals]);
-
-  return <span>{display.toFixed(decimals)}</span>;
-}
-
-/* Scrubbable sparkline over the 72h window — the stat-cards pattern
-   from the spectrum set, fed by real timeline data. */
+/* Scrubbable sparkline over the 72h window, fed by real timeline data. */
 function MetricSpark({
   series,
   timeLabels,
@@ -103,10 +97,13 @@ function MetricSpark({
     <div>
       <div
         ref={ref}
-        className="relative h-11 w-full cursor-crosshair touch-pan-y select-none rounded-sm focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-accent"
+        className="relative h-11 w-full cursor-crosshair touch-pan-y select-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         tabIndex={0}
-        role="img"
+        role="slider"
         aria-label={`${timeLabels[0]} to ${timeLabels[n - 1]} trend`}
+        aria-valuemin={0}
+        aria-valuemax={Math.max(0, n - 1)}
+        aria-valuenow={hover ?? 0}
         onPointerMove={(e) => onMove(e.clientX)}
         onPointerDown={(e) => onMove(e.clientX)}
         onPointerLeave={() => setHover(null)}
@@ -131,17 +128,47 @@ function MetricSpark({
         }}
       >
         {geom ? (
-          <svg width={box.w} height={box.h} viewBox={`0 0 ${box.w} ${box.h}`} className="block h-full w-full overflow-visible" aria-hidden>
-            <path d={geom.line} fill="none" stroke={color} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" opacity={0.9}
-              style={reduce ? undefined : { strokeDasharray: 1, pathLength: 1, animation: `spectrum-mc-draw 700ms ${EASE} 200ms both` } as React.CSSProperties} />
-            <line x1={geom.points[0].x} y1={0} x2={geom.points[0].x} y2={box.h} stroke="var(--hairline-strong, #dcdee0)" strokeWidth={1} strokeDasharray="2 3" />
+          <svg
+            width={box.w}
+            height={box.h}
+            viewBox={`0 0 ${box.w} ${box.h}`}
+            className="block h-full w-full overflow-visible"
+            aria-hidden
+          >
+            <path
+              d={geom.line}
+              fill="none"
+              stroke={color}
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={0.9}
+              style={
+                reduce
+                  ? undefined
+                  : ({
+                      strokeDasharray: 1,
+                      pathLength: 1,
+                      animation: `spectrum-mc-draw 700ms ${EASE} 200ms both`,
+                    } as React.CSSProperties)
+              }
+            />
+            <line
+              x1={geom.points[0].x}
+              y1={0}
+              x2={geom.points[0].x}
+              y2={box.h}
+              stroke={BORDER.strong}
+              strokeWidth={1}
+              strokeDasharray="2 3"
+            />
             {scrub ? (
-              <circle cx={scrub.x} cy={scrub.y} r={3.5} fill="white" stroke={color} strokeWidth={2} />
+              <circle cx={scrub.x} cy={scrub.y} r={3.5} fill={SURFACE.card} stroke={color} strokeWidth={2} />
             ) : null}
           </svg>
         ) : null}
       </div>
-      <div className="mt-1 h-4 text-[12px] font-mono text-muted-foreground">
+      <div className="mt-1 h-4 text-xs font-mono text-muted-foreground">
         {hover != null && scrub ? (
           <span className="text-foreground">
             {timeLabels[hover]}: {series[hover].toFixed(decimals)} {unit}
@@ -191,52 +218,53 @@ function MetricCell({
     Math.abs(diff) < (tone === 'water' ? 0.5 : 0.6)
       ? 'steady'
       : diff > 0
-      ? label === 'Air Temperature'
+      ? label === 'Temperature'
         ? 'warming'
-        : label === 'Wind (10m)'
+        : label === 'Wind'
         ? 'strengthening'
-        : label === 'Forecast Certainty'
+        : label === 'Agreement / Confidence'
         ? 'holding firm'
         : 'building'
-      : label === 'Air Temperature'
+      : label === 'Temperature'
       ? 'cooling'
       : 'easing';
   const caption = `${verb.charAt(0).toUpperCase()}${verb.slice(1)} over the next 72h`;
 
   return (
-    <div className="p-4 bg-card min-w-0 h-full flex flex-col">
+    <div className="p-3 sm:p-4 bg-card min-w-0 h-full flex flex-col">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-medium tracking-[0.01em] text-muted-foreground">{label}</span>
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
         {icon}
       </div>
-      <div className="flex items-baseline gap-1 font-mono">
-        <span className={`${big ? 'text-5xl sm:text-6xl' : 'text-3xl sm:text-4xl'} font-semibold text-foreground tracking-tight tabular-nums`}>
-          <AnimatedNumber value={value} decimals={decimals} />
-        </span>
-        <span className={`text-sm font-medium ${tone === 'success' ? 'text-data-ok-text' : 'text-muted-foreground'}`}>{unit}</span>
-      </div>
-      <div className="mt-1.5 flex items-center gap-1 text-[12px] font-mono text-muted-foreground">
+      <DeltaNumber
+        value={value}
+        decimals={decimals}
+        unit={unit}
+        showDelta={false}
+        valueClassName={`${big ? 'text-4xl sm:text-5xl' : 'text-3xl sm:text-4xl'} font-semibold tracking-tight ${
+          tone === 'success' ? 'text-data-ok-text' : 'text-foreground'
+        }`}
+      />
+      <div className="mt-1.5 flex items-center gap-1 text-xs font-mono text-muted-foreground">
         {explain === 'confidence' ? (
           <>
-            {dominantModel ? `${dominantModel} leads` : 'Six models agree'}
+            <span>{dominantModel ? `${dominantModel} leads` : 'Six models agree'}</span>
             <Explain term="confidence" />
           </>
         ) : band ? (
           <>
-            <span className="font-semibold text-foreground">{band.p10.toFixed(1)}–{band.p90.toFixed(1)} {unit}</span>
+            <span className="font-semibold text-foreground">
+              {band.p10.toFixed(1)}–{band.p90.toFixed(1)} {unit}
+            </span>
             <Explain term={explain} />
           </>
         ) : (
           <>
-            Range pending…
+            <span>Range pending…</span>
             <Explain term={explain} />
           </>
         )}
       </div>
-      {/* Phone hides the sparkline: the interactive 72h chart right below the hero
-          carries the same trend; two stacked renderings doubled the scroll.
-          sm:mt-auto anchors it to the cell floor so a stretched row is used
-          rather than trailed by dead space. */}
       <div className="mt-2 sm:mt-auto hidden sm:block">
         <MetricSpark
           series={series}
@@ -251,9 +279,6 @@ function MetricCell({
   );
 }
 
-/* Data-driven advice comes from the pipeline (outputs/advisories.csv via
-   /api/advisories) — thresholds shared with ai/alerts.py, so the hero and
-   the Alert Center can never disagree about what counts as hazardous. */
 const BADGE_TONE_CLASS: Record<AdvisoryRecord['tone'], string> = {
   destructive: 'text-destructive',
   info: 'text-data-rain-dark',
@@ -264,8 +289,7 @@ interface ForecastHeroProps {
   selectedCity?: string | null;
   /**
    * false when the page header already states the verdict. The hero then drops
-   * its own headline column and becomes the evidence block under it — two
-   * verdicts on one screen is one too many.
+   * its own headline column and becomes a compact evidence block under it.
    */
   showVerdict?: boolean;
 }
@@ -278,56 +302,44 @@ export function ForecastHero({ selectedCity = 'Kanpur', showVerdict = true }: Fo
   const [timeline, setTimeline] = useState<TimelinePoint[]>([]);
   const [lastUpdated, setLastUpdated] = useState<string>('');
   const [advisories, setAdvisories] = useState<AdvisoryRecord[]>([]);
-  const [advisoriesLoaded, setAdvisoriesLoaded] = useState(false);
+  const [loadedCity, setLoadedCity] = useState<string | null>(null);
   const [decision, setDecision] = useState<DecisionPayload | null>(null);
   const reduceMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     let mounted = true;
-    getDecision(city)
-      .then((payload) => {
-        if (mounted) setDecision(payload);
-      })
-      .catch(() => {});
-    getForecastMetrics(city)
-      .then((metrics) => {
-        if (mounted) setForecast(metrics);
-      })
-      .catch(() => {});
-    getAdvisories(city)
-      .then((rows) => {
-        if (mounted) setAdvisories([...rows].sort((a, b) => a.rank - b.rank));
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (mounted) setAdvisoriesLoaded(true);
-      });
-    getMetadata()
-      .then((data) => {
-        if (mounted && data && data.last_updated) setLastUpdated(data.last_updated);
-      })
-      .catch(() => {});
-    getTimelineData(city)
-      .then((points) => {
-        if (mounted && points.length >= 2) setTimeline(points);
-      })
-      .catch(() => {});
+    Promise.all([
+      getDecision(city).catch(() => null),
+      getForecastMetrics(city).catch(() => null),
+      getAdvisories(city).catch(() => [] as AdvisoryRecord[]),
+      getMetadata().catch(() => null),
+      getTimelineData(city).catch(() => [] as TimelinePoint[]),
+    ]).then(([decisionData, metricsData, advisoryRows, metaData, timelinePoints]) => {
+      if (!mounted) return;
+      setDecision(decisionData);
+      setForecast(metricsData);
+      setAdvisories([...(advisoryRows ?? [])].sort((a, b) => a.rank - b.rank));
+      if (metaData?.last_updated) setLastUpdated(metaData.last_updated);
+      if (timelinePoints && timelinePoints.length >= 2) setTimeline(timelinePoints);
+      else setTimeline([]);
+      setLoadedCity(city);
+    });
     return () => {
       mounted = false;
     };
   }, [city]);
 
+  const isInitialLoading = loadedCity === null;
+  const advisoriesLoaded = loadedCity === city;
   const lastUpdatedDisplay = formatLastUpdated(lastUpdated);
 
-  // Advice content — from the advisories pipeline; falls back to an honest
-  // operational summary when advisories are empty on calm days.
   const hasAdvisory = advisories.length > 0 && Boolean(advisories[0]);
   const headline = hasAdvisory
     ? advisories[0].headline
     : !advisoriesLoaded
     ? 'Retrieving latest forecast blend…'
     : !forecast
-    ? 'Forecast unavailable — the engine has not published this cycle'
+    ? 'Forecast unavailable: the engine has not published this cycle'
     : forecast.rainfall >= 1
     ? `Passing rainfall expected (${forecast.rainfall.toFixed(1)} mm)`
     : forecast.temperature >= 38
@@ -345,7 +357,7 @@ export function ForecastHero({ selectedCity = 'Kanpur', showVerdict = true }: Fo
     : !advisoriesLoaded
     ? 'text-muted-foreground'
     : 'text-data-ok-text';
-  // Probabilistic core: first decision record anchors the chips and bands.
+
   const nowRec = decision?.records?.[0];
   const agreementMeta: Record<string, { label: string; cls: string }> = {
     STRONG_AGREEMENT: { label: 'Models agree', cls: 'text-data-ok-text border-success/30' },
@@ -374,70 +386,39 @@ export function ForecastHero({ selectedCity = 'Kanpur', showVerdict = true }: Fo
 
   return (
     <>
-      {/* Hero band: sky-blue atmospheric wash — hero only (DESIGN.md v3) */}
-      {/* No mb-6: the page's own block rhythm (space-y-6) already spaces this
-          band from the grid below, so the extra 24px was a double gap. */}
-      <div className="hero-sky rounded-xl border border-border p-2">
-        {/* The verdict, the four numbers, the measured reading, the citizen brief
-            and the evidence drawer are one narrative. Stacked as sibling cards
-            they doubled every seam and left 12px of sky between blocks that
-            belong together — one card, hairline-separated sections. */}
-        <div className="rounded-lg border border-border bg-card shadow-none overflow-hidden">
-          {/* Splits at md: below xl the stacked halves made the card 943px tall
-              at 768px — a whole screen of hero before any evidence. */}
-          <div className={`grid grid-cols-1 ${showVerdict ? 'md:grid-cols-12' : ''}`}>
+      <section className="border-y border-border bg-card overflow-hidden">
+        {showVerdict ? (
+          <div className="grid grid-cols-1 md:grid-cols-12">
             {/* Left: the plain-language answer */}
-            <div className={`p-4 border-b border-border flex flex-col ${showVerdict ? 'md:col-span-5 md:border-b-0 md:border-r' : ''}`}>
+            <div className="p-4 border-b border-border flex flex-col md:col-span-5 md:border-b-0 md:border-r">
               <div className="flex items-center gap-2 mb-2">
-                <span className="text-[12px] font-semibold tracking-[0.01em] text-muted-foreground">
-                  {city}
-                </span>
-                <span className={`text-[12px] font-semibold tracking-[0.01em] ${badgeColor}`}>
-                  {badgeLabel}
-                </span>
+                <span className="text-xs font-semibold text-muted-foreground">{city}</span>
+                <span className={`text-xs font-semibold ${badgeColor}`}>{badgeLabel}</span>
               </div>
-              {showVerdict ? (
-                <>
-                  <h1 className="text-2xl sm:text-4xl font-semibold text-foreground tracking-tight leading-[1.15]">
-                    {headline}
-                  </h1>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Blended from six independent models, so one model having a bad day does not move the answer.
-                  </p>
-                </>
-              ) : (
-                <p className="text-[13px] leading-relaxed text-muted-foreground">
-                  Blended from six independent forecast models — ECMWF, GFS, ICON, GEM, JMA and the UK
-                  Met Office — so one model having a bad day does not move the answer.
-                </p>
-              )}
+              <h1 className="text-[28px] sm:text-[40px] font-semibold text-foreground tracking-[-0.03em] leading-[1.08]">
+                {headline}
+              </h1>
+              <p className="text-sm leading-relaxed text-muted-foreground mt-3">
+                Blended from six independent models. One bad day does not move the answer.
+              </p>
 
               {(agreement || probChips.length > 0) && (
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
                   {agreement && (
-                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[12px] font-semibold ${agreement.cls}`}>
+                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${agreement.cls}`}>
                       {agreement.label}
                     </span>
                   )}
                   {probChips.map((chip) => (
-                    <span key={chip} className="inline-flex items-center rounded-md border border-border bg-secondary px-2 py-0.5 text-[12px] font-mono text-muted-foreground">
+                    <span key={chip} className="inline-flex items-center rounded-md border border-border bg-secondary px-2 py-0.5 text-xs font-mono text-muted-foreground">
                       {chip}
                     </span>
                   ))}
                 </div>
               )}
 
-              {/* The advice deck that used to live here rendered the same three
-                  categories the Everyday Citizen Brief below already carries with
-                  its evidence line, and it was the tallest thing in this column:
-                  it set the hero row height, which the 2x2 metric grid then
-                  stretched into, at 611px desktop / 643px tablet. */}
-              {/* Provenance sits with the verdict. The StatusStrip at the top of
-                  the page already carries the cycle time, so a whole strip of it
-                  under the metrics repeated it; mt-auto pins the line to the
-                  column floor instead. */}
-              <div className="mt-auto pt-3 flex items-center gap-2 text-[12px] font-mono text-muted-foreground">
-                <RefreshCw size={12} className="shrink-0 text-success" />
+              <div className="mt-auto pt-3 flex items-center gap-2 text-xs font-mono text-muted-foreground">
+                <RefreshCw size={12} className="shrink-0 text-data-ok-text" />
                 <span>
                   Updated {lastUpdatedDisplay}
                   <span className="hidden sm:inline"> · checked against measured weather</span>
@@ -445,266 +426,362 @@ export function ForecastHero({ selectedCity = 'Kanpur', showVerdict = true }: Fo
               </div>
             </div>
 
-            {/* Right: the 4-metric readout composite — 2-up quadrant with hairline borders */}
-            <div className={`${showVerdict ? 'md:col-span-7' : ''} grid grid-cols-2 bg-border gap-px`}>
-              {forecast ? (
-              <>
-              <MetricCell
-                label="Temperature"
-                icon={<Thermometer size={16} className="text-muted-foreground" />}
-                value={forecast.temperature}
-                decimals={1}
-                unit="°C"
-                band={nowRec?.value?.temperature ? { p10: nowRec.value.temperature.p10, p90: nowRec.value.temperature.p90 } : undefined}
-                series={tempSeries}
-                timeLabels={timeLabels}
-                color="#171717"
-              />
-              <MetricCell
-                label="Rain"
-                icon={<CloudRain size={16} className="text-data-rain" />}
-                value={forecast.rainfall}
-                decimals={0}
-                unit="mm"
-                band={nowRec?.value?.rainfall ? { p10: nowRec.value.rainfall.p10, p90: nowRec.value.rainfall.p90 } : undefined}
-                series={rainSeries}
-                timeLabels={timeLabels}
-                color={DATA.rain}
-                big
-                tone="plain"
-              />
-              <MetricCell
-                label="Wind"
-                icon={<Wind size={16} className="text-muted-foreground" />}
-                value={forecast.wind}
-                decimals={0}
-                unit="km/h"
-                band={nowRec?.value?.wind_speed ? { p10: nowRec.value.wind_speed.p10, p90: nowRec.value.wind_speed.p90 } : undefined}
-                series={windSeries}
-                timeLabels={timeLabels}
-                color="#60646c"
-              />
-              <MetricCell
-                label="How sure"
-                icon={<ShieldCheck size={16} className="text-success" />}
-                value={forecast.confidence}
-                decimals={0}
-                unit="%"
-                series={confSeries}
-                timeLabels={timeLabels}
-                color="#16a34a"
-                tone="success"
-                explain="confidence"
-                dominantModel={forecast.dominantModel}
-              />
-              </>
+            {/* Right: 2x2 metric composite */}
+            <div className="md:col-span-7 grid grid-cols-2 bg-border gap-px">
+              {isInitialLoading && !forecast ? (
+                <div className="col-span-2 bg-card p-4">
+                  <LoadingState label={`Loading ${city} forecast`} hint="Reading six-model blend" rows={3} />
+                </div>
+              ) : forecast ? (
+                <>
+                  <MetricCell
+                    label="Temperature"
+                    icon={<Thermometer size={16} className="text-muted-foreground" />}
+                    value={forecast.temperature}
+                    decimals={1}
+                    unit="°C"
+                    band={nowRec?.value?.temperature ? { p10: nowRec.value.temperature.p10, p90: nowRec.value.temperature.p90 } : undefined}
+                    series={tempSeries}
+                    timeLabels={timeLabels}
+                    color={INK.primary}
+                  />
+                  <MetricCell
+                    label="Rain"
+                    icon={<CloudRain size={16} className="text-data-rain" />}
+                    value={forecast.rainfall}
+                    decimals={0}
+                    unit="mm"
+                    band={nowRec?.value?.rainfall ? { p10: nowRec.value.rainfall.p10, p90: nowRec.value.rainfall.p90 } : undefined}
+                    series={rainSeries}
+                    timeLabels={timeLabels}
+                    color={DATA.rain}
+                    big
+                    tone="plain"
+                  />
+                  <MetricCell
+                    label="Wind"
+                    icon={<Wind size={16} className="text-muted-foreground" />}
+                    value={forecast.wind}
+                    decimals={0}
+                    unit="km/h"
+                    band={nowRec?.value?.wind_speed ? { p10: nowRec.value.wind_speed.p10, p90: nowRec.value.wind_speed.p90 } : undefined}
+                    series={windSeries}
+                    timeLabels={timeLabels}
+                    color={DATA.wind}
+                  />
+                  <MetricCell
+                    label="Agreement / Confidence"
+                    icon={<ShieldCheck size={16} className="text-data-ok-text" />}
+                    value={forecast.confidence}
+                    decimals={0}
+                    unit="%"
+                    series={confSeries}
+                    timeLabels={timeLabels}
+                    color={DATA.ok}
+                    tone="success"
+                    explain="confidence"
+                    dominantModel={forecast.dominantModel}
+                  />
+                </>
               ) : (
-                <div className="col-span-2 flex items-center justify-center py-10 text-xs font-mono text-muted-foreground">
-                  Forecast metrics unavailable — the engine has not published this cycle.
+                <div className="col-span-2 bg-card flex items-center justify-center py-10 text-xs font-mono text-muted-foreground">
+                  Forecast metrics unavailable: the engine has not published this cycle.
                 </div>
               )}
             </div>
           </div>
-
-          {/* Measured station telemetry, polled separately from the forecast blend
-              so a reader can always tell what was observed from what was predicted. */}
-          <LiveConditionsBand city={city} />
-
-          {/* Tier 1: Everyday Citizen Weather Brief */}
-          <CitizenWeatherBrief metrics={forecast} city={city} advisories={advisories} />
-
-          {/* Tier 3: Scientific Proof Progressive Disclosure */}
-          <div className="border-t border-border p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs font-semibold text-foreground">
-                How the forecast was checked
+        ) : (
+          /* Compact evidence header when PageHeader already owns the verdict */
+          <div>
+            <div className="border-b border-border px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="text-xs font-semibold text-foreground">{city}</span>
+                <span className={`text-xs font-semibold ${badgeColor}`}>{badgeLabel}</span>
+                <span className="text-xs text-muted-foreground hidden sm:inline">
+                  Six-model blend (ECMWF, GFS, ICON, GEM, JMA, UKMO)
+                </span>
               </div>
-              <ShaderButton
-                variant="ocean"
-                size="sm"
-                onClick={() => setShowTechProof((prev) => !prev)}
-                aria-expanded={showTechProof}
-                aria-controls="technical-evidence-drawer"
-                className="shrink-0"
-              >
-                <Search size={14} />
-                <span className="hidden sm:inline">Inspect Model Evidence &amp; Technical Data</span>
-                <span className="sm:hidden">See the evidence</span>
-                <ChevronDown
-                  size={14}
-                  className="transition-transform duration-300 ease-out"
-                  style={{ transform: showTechProof ? 'rotate(180deg)' : 'rotate(0deg)' }}
-                />
-              </ShaderButton>
+              {(agreement || probChips.length > 0) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {agreement && (
+                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${agreement.cls}`}>
+                      {agreement.label}
+                    </span>
+                  )}
+                  {probChips.map((chip) => (
+                    <span key={chip} className="inline-flex items-center rounded-md border border-border bg-secondary px-2 py-0.5 text-xs font-mono text-muted-foreground">
+                      {chip}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 bg-border gap-px">
+              {isInitialLoading && !forecast ? (
+                <div className="col-span-2 lg:col-span-4 bg-card p-4">
+                  <LoadingState label={`Loading ${city} forecast`} hint="Reading six-model blend" rows={3} />
+                </div>
+              ) : forecast ? (
+                <>
+                  <MetricCell
+                    label="Temperature"
+                    icon={<Thermometer size={16} className="text-muted-foreground" />}
+                    value={forecast.temperature}
+                    decimals={1}
+                    unit="°C"
+                    band={nowRec?.value?.temperature ? { p10: nowRec.value.temperature.p10, p90: nowRec.value.temperature.p90 } : undefined}
+                    series={tempSeries}
+                    timeLabels={timeLabels}
+                    color={INK.primary}
+                  />
+                  <MetricCell
+                    label="Rain"
+                    icon={<CloudRain size={16} className="text-data-rain" />}
+                    value={forecast.rainfall}
+                    decimals={0}
+                    unit="mm"
+                    band={nowRec?.value?.rainfall ? { p10: nowRec.value.rainfall.p10, p90: nowRec.value.rainfall.p90 } : undefined}
+                    series={rainSeries}
+                    timeLabels={timeLabels}
+                    color={DATA.rain}
+                    big
+                    tone="plain"
+                  />
+                  <MetricCell
+                    label="Wind"
+                    icon={<Wind size={16} className="text-muted-foreground" />}
+                    value={forecast.wind}
+                    decimals={0}
+                    unit="km/h"
+                    band={nowRec?.value?.wind_speed ? { p10: nowRec.value.wind_speed.p10, p90: nowRec.value.wind_speed.p90 } : undefined}
+                    series={windSeries}
+                    timeLabels={timeLabels}
+                    color={DATA.wind}
+                  />
+                  <MetricCell
+                    label="Agreement / Confidence"
+                    icon={<ShieldCheck size={16} className="text-data-ok-text" />}
+                    value={forecast.confidence}
+                    decimals={0}
+                    unit="%"
+                    series={confSeries}
+                    timeLabels={timeLabels}
+                    color={DATA.ok}
+                    tone="success"
+                    explain="confidence"
+                    dominantModel={forecast.dominantModel}
+                  />
+                </>
+              ) : (
+                <div className="col-span-2 lg:col-span-4 bg-card flex items-center justify-center py-10 text-xs font-mono text-muted-foreground">
+                  Forecast metrics unavailable: the engine has not published this cycle.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Measured station telemetry */}
+        <LiveConditionsBand city={city} />
+
+        {/* Everyday Citizen Weather Brief */}
+        <CitizenWeatherBrief metrics={forecast} city={city} advisories={advisories} />
+
+        {/* Scientific Proof Progressive Disclosure (flat hairline columns, no nested cards) */}
+        <div className="border-t border-border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-foreground">
+              How the forecast was checked
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowTechProof((prev) => !prev)}
+              aria-expanded={showTechProof}
+              aria-controls="technical-evidence-drawer"
+              className="inline-flex min-h-[44px] pointer-fine:min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold text-action transition-colors hover:bg-action-soft hover:text-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Search size={14} />
+              <span className="hidden sm:inline">Inspect Model Evidence & Technical Data</span>
+              <span className="sm:hidden">See the evidence</span>
+              <ChevronDown
+                size={14}
+                className="transition-transform duration-300 ease-out"
+                style={{ transform: showTechProof ? 'rotate(180deg)' : 'rotate(0deg)' }}
+              />
+            </button>
           </div>
 
           <AnimatePresence initial={false}>
             {showTechProof && (
-            <motion.div
-              id="technical-evidence-drawer"
-              key="technical-evidence-drawer"
-              initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="overflow-hidden"
-            >
-            <div className="mt-3 pt-3 border-t border-border grid grid-cols-1 md:grid-cols-3 gap-3">
-              {/* Column 1: Model Spread & Quantiles */}
-              <div className="p-3.5 rounded-md border border-border bg-card flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <Activity size={14} className="text-muted-foreground" />
-                      <span className="text-xs font-semibold text-foreground">
-                        Model Spread &amp; Quantiles
-                      </span>
+              <motion.div
+                id="technical-evidence-drawer"
+                key="technical-evidence-drawer"
+                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className="overflow-hidden"
+              >
+                <div className="mt-3 pt-3 border-t border-border grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
+                  {/* Column 1: Model Spread & Quantiles */}
+                  <div className="py-3 first:pt-0 md:py-0 md:px-4 md:first:pl-0 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Activity size={14} className="text-muted-foreground" />
+                          <span className="text-xs font-semibold text-foreground">
+                            Model Spread &amp; Quantiles
+                          </span>
+                        </div>
+                        <span className="text-xs font-mono px-1.5 py-0.5 rounded-sm border border-border bg-secondary text-muted-foreground">
+                          P10–P90
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        72-hour variation window calculated from ECMWF, GFS, ICON, and GEM divergence.
+                      </p>
+                      <div className="mt-2.5 space-y-1.5 font-mono text-xs">
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Temp (P10–P90):</span>
+                          <span className="font-semibold text-foreground">
+                            {nowRec?.value?.temperature
+                              ? `${nowRec.value.temperature.p10.toFixed(1)}–${nowRec.value.temperature.p90.toFixed(1)} °C`
+                              : forecast?.temperatureUncertainty != null
+                              ? `±${forecast.temperatureUncertainty} °C`
+                              : '—'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Rainfall (P10–P90):</span>
+                          <span className="font-semibold text-foreground">
+                            {nowRec?.value?.rainfall
+                              ? `${nowRec.value.rainfall.p10.toFixed(1)}–${nowRec.value.rainfall.p90.toFixed(1)} mm`
+                              : forecast?.rainfallUncertainty != null
+                              ? `±${forecast.rainfallUncertainty} mm`
+                              : '—'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Wind Speed:</span>
+                          <span className="font-semibold text-foreground">
+                            {nowRec?.value?.wind_speed
+                              ? `${nowRec.value.wind_speed.p10.toFixed(0)}–${nowRec.value.wind_speed.p90.toFixed(0)} km/h`
+                              : forecast?.windUncertainty != null
+                              ? `±${forecast.windUncertainty} km/h`
+                              : '—'}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <span className="text-[11.5px] font-mono px-1.5 py-0.5 rounded-sm border border-border bg-secondary text-muted-foreground">
-                      P10–P90
-                    </span>
+                    <div className="mt-3 pt-2 border-t border-border/60 text-xs font-mono text-muted-foreground">
+                      Status: <span className="text-foreground">{agreement?.label ?? 'Multi-Model Consensus'}</span>
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    72-hour variation window calculated from ECMWF, GFS, ICON, and GEM divergence.
-                  </p>
-                  <div className="mt-2.5 space-y-1.5 font-mono text-xs">
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Temp (P10–P90):</span>
-                      <span className="font-semibold text-foreground">
-                        {nowRec?.value?.temperature
-                          ? `${nowRec.value.temperature.p10.toFixed(1)}–${nowRec.value.temperature.p90.toFixed(1)} °C`
-                          : forecast?.temperatureUncertainty != null ? `±${forecast.temperatureUncertainty} °C` : '—'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Rainfall (P10–P90):</span>
-                      <span className="font-semibold text-foreground">
-                        {nowRec?.value?.rainfall
-                          ? `${nowRec.value.rainfall.p10.toFixed(1)}–${nowRec.value.rainfall.p90.toFixed(1)} mm`
-                          : forecast?.rainfallUncertainty != null ? `±${forecast.rainfallUncertainty} mm` : '—'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Wind Speed:</span>
-                      <span className="font-semibold text-foreground">
-                        {nowRec?.value?.wind_speed
-                          ? `${nowRec.value.wind_speed.p10.toFixed(0)}–${nowRec.value.wind_speed.p90.toFixed(0)} km/h`
-                          : forecast?.windUncertainty != null ? `±${forecast.windUncertainty} km/h` : '—'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-3 pt-2 border-t border-border/60 text-[12px] font-mono text-muted-foreground">
-                  Status: <span className="text-foreground">{agreement?.label ?? 'Multi-Model Consensus'}</span>
-                </div>
-              </div>
 
-              {/* Column 2: Historical Benchmark Skill */}
-              <div className="p-3.5 rounded-md border border-border bg-card flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <ShieldCheck size={14} className="text-success" />
-                      <span className="text-xs font-semibold text-foreground">
-                        How accurate it has been
-                      </span>
+                  {/* Column 2: Historical Benchmark Skill */}
+                  <div className="py-3 md:py-0 md:px-4 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <ShieldCheck size={14} className="text-data-ok-text" />
+                          <span className="text-xs font-semibold text-foreground">
+                            How accurate it has been
+                          </span>
+                        </div>
+                        <span className="text-xs font-mono px-1.5 py-0.5 rounded-sm border border-success/30 bg-success/5 text-data-ok-text">
+                          ERA5
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Checked against measured weather from India&rsquo;s official weather service, to correct local bias.
+                      </p>
+                      <div className="mt-2.5 space-y-1.5 font-mono text-xs">
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Agreement / Confidence:</span>
+                          <span className="font-semibold text-data-ok-text">
+                            {forecast ? `${forecast.confidence}% match` : '—'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Dominant Model:</span>
+                          <span className="font-semibold text-foreground">
+                            {forecast?.dominantModel || 'ECMWF IFS'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Bias Correction:</span>
+                          <span className="font-semibold text-foreground">
+                            Quantile Delta Mapping
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <span className="text-[11.5px] font-mono px-1.5 py-0.5 rounded-sm border border-success/30 bg-success/5 text-data-ok-text">
-                      ERA5
-                    </span>
+                    <div className="mt-3 pt-2 border-t border-border/60 text-xs font-mono text-muted-foreground">
+                      Verified with ERA5 Synoptic Ground Truth
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Checked against measured weather from India&rsquo;s official weather service, to correct local bias.
-                  </p>
-                  <div className="mt-2.5 space-y-1.5 font-mono text-xs">
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>How sure:</span>
-                      <span className="font-semibold text-data-ok-text">
-                        {forecast?.confidence ?? 0}% match
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Dominant Model:</span>
-                      <span className="font-semibold text-foreground">
-                        {forecast?.dominantModel || 'ECMWF IFS'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Bias Correction:</span>
-                      <span className="font-semibold text-foreground">
-                        Quantile Delta Mapping
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-3 pt-2 border-t border-border/60 text-[12px] font-mono text-muted-foreground">
-                  Verified with ERA5 Synoptic Ground Truth
-                </div>
-              </div>
 
-              {/* Column 3: Decision Thresholds */}
-              <div className="p-3.5 rounded-md border border-border bg-card flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <Sun size={14} className="text-warning" />
-                      <span className="text-xs font-semibold text-foreground">
-                        Decision Thresholds
-                      </span>
+                  {/* Column 3: Decision Thresholds */}
+                  <div className="py-3 last:pb-0 md:py-0 md:px-4 md:last:pr-0 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Sun size={14} className="text-warning" />
+                          <span className="text-xs font-semibold text-foreground">
+                            Decision Thresholds
+                          </span>
+                        </div>
+                        <span className="text-xs font-mono px-1.5 py-0.5 rounded-sm border border-border bg-secondary text-muted-foreground">
+                          {city}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Early action triggers calibrated for municipal emergency management protocols.
+                      </p>
+                      <div className="mt-2.5 space-y-1.5 font-mono text-xs">
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Rain Hazard (≥4 mm/h):</span>
+                          <span className="font-semibold text-foreground">
+                            {nowRec?.threshold_probabilities?.rainfall?.['4'] != null
+                              ? `${Math.round(nowRec.threshold_probabilities.rainfall['4'] * 100)}%`
+                              : '—'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Heat Stress (≥35 °C):</span>
+                          <span className="font-semibold text-foreground">
+                            {nowRec?.threshold_probabilities?.temperature?.['35'] != null
+                              ? `${Math.round(nowRec.threshold_probabilities.temperature['35'] * 100)}%`
+                              : '—'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Protocol Level:</span>
+                          <span className="font-semibold text-foreground">{badgeLabel}</span>
+                        </div>
+                      </div>
                     </div>
-                    <span className="text-[11.5px] font-mono px-1.5 py-0.5 rounded-sm border border-border bg-secondary text-muted-foreground">
-                      {city}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Early action triggers calibrated for municipal emergency management protocols.
-                  </p>
-                  <div className="mt-2.5 space-y-1.5 font-mono text-xs">
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Rain Hazard (≥4 mm/h):</span>
-                      <span className="font-semibold text-foreground">
-                        {nowRec?.threshold_probabilities?.rainfall?.['4'] != null
-                          ? `${Math.round(nowRec.threshold_probabilities.rainfall['4'] * 100)}%`
-                          : '—'}
+                    <div className="mt-3 pt-2 border-t border-border/60 flex items-center justify-between">
+                      <span className="text-xs font-mono text-muted-foreground">
+                        Weights active
                       </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Heat Stress (≥35 °C):</span>
-                      <span className="font-semibold text-foreground">
-                        {nowRec?.threshold_probabilities?.temperature?.['35'] != null
-                          ? `${Math.round(nowRec.threshold_probabilities.temperature['35'] * 100)}%`
-                          : '—'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Protocol Level:</span>
-                      <span className="font-semibold text-foreground">
-                        {badgeLabel}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setWhyOpen(true)}
+                        className="inline-flex min-h-[44px] pointer-fine:min-h-0 items-center gap-1 px-2 text-xs font-medium text-action hover:text-action-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-md touch-manipulation cursor-pointer"
+                      >
+                        <span>Inspect model weights</span>
+                        <ArrowRight size={12} />
+                      </button>
                     </div>
                   </div>
                 </div>
-                <div className="mt-3 pt-2 border-t border-border/60 flex items-center justify-between">
-                  <span className="text-[12px] font-mono text-muted-foreground">
-                    Weights active
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setWhyOpen(true)}
-                    className="inline-flex items-center gap-1 text-[12px] font-medium text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-accent rounded-xs"
-                  >
-                    <span>Inspect model weights</span>
-                    <ArrowRight size={12} />
-                  </button>
-                </div>
-              </div>
-            </div>
-            </motion.div>
+              </motion.div>
             )}
           </AnimatePresence>
-          </div>
         </div>
-      </div>
+      </section>
 
       <WhyForecastModal open={whyOpen} onClose={() => setWhyOpen(false)} selectedCity={city} />
     </>

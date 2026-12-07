@@ -1,9 +1,17 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import { X, AlertTriangle, Info, MapPin, RotateCcw, CheckCircle2, ChevronDown } from '@/components/icons';
-import type { IconComponent } from '@/components/icons';
+import { AlertTriangle, MapPin, RotateCcw, CheckCircle2, ChevronDown, X } from '@/components/icons';
 import { getAlertsData, getAlertState } from '@/lib/api';
+import { useMediaQuery } from '@/lib/useMediaQuery';
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from '@/components/ui/drawer';
 import type { Alert } from '@/types';
 
 interface AlertDrawerProps {
@@ -13,18 +21,13 @@ interface AlertDrawerProps {
 
 type SeverityFilter = 'all' | 'danger' | 'warning';
 
-const alertStyles: Record<Alert['type'], { icon: IconComponent; dot: string; badge: string }> = {
-  danger: { icon: AlertTriangle, dot: 'bg-destructive', badge: 'bg-destructive/10 text-destructive border-destructive/20' },
-  warning: { icon: AlertTriangle, dot: 'bg-warning', badge: 'bg-warning/10 text-warning border-warning/20' },
-  info: { icon: Info, dot: 'bg-data-rain', badge: 'bg-data-rain/10 text-data-rain-dark border-data-rain/20' },
-};
-
 export function AlertDrawer({ open, onClose }: AlertDrawerProps) {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('all');
   const [selectedState, setSelectedState] = useState<string>('all');
+  const isTabletUp = useMediaQuery('(min-width: 640px)');
 
   useEffect(() => {
     let mounted = true;
@@ -75,63 +78,71 @@ export function AlertDrawer({ open, onClose }: AlertDrawerProps) {
     });
   }, [alerts, severityFilter, selectedState]);
 
-  if (!open) return null;
+  const direction = isTabletUp === true ? 'right' : 'bottom';
 
-  // Portal to body: the TopBar's backdrop-blur makes it the containing block
-  // for fixed children, which would clip the drawer to the 64px header.
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 modal-backdrop" onClick={onClose} />
-      <div
-        className="relative w-full max-w-md h-full flex flex-col bg-card border-l border-border shadow-2xl rounded-lg overflow-hidden"
-        style={{ animation: 'slideIn 0.25s cubic-bezier(0.16,1,0.3,1)' }}
+  return (
+    <Drawer
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      direction={direction}
+    >
+      <DrawerContent
+        className={
+          direction === 'right'
+            ? 'w-full sm:max-w-md h-full flex flex-col'
+            : 'max-h-[85dvh] flex flex-col pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+        }
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+        <DrawerHeader className="flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertTriangle className="w-5 h-5 shrink-0 text-destructive" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-base font-semibold tracking-tight text-foreground">Alert Center</span>
-                <span className="text-[11.5px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-secondary border border-border text-muted-foreground">
+                <DrawerTitle className="tracking-tight">Alert Center</DrawerTitle>
+                <span className="text-[12px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-secondary border border-border text-muted-foreground">
                   {alerts.length} total
                 </span>
               </div>
-              <p className="text-[12px] text-muted-foreground truncate">
-                Active hazard advisories from IMD / NCMRWF bulletins
-              </p>
+              <DrawerDescription className="text-[12px] truncate">
+                Active hazard advisories from IMD and NCMRWF bulletins
+              </DrawerDescription>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-            title="Close"
-          >
-            <X size={16} />
-          </button>
-        </div>
+          <DrawerClose asChild>
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 min-h-[44px] min-w-[44px] pointer-fine:min-h-[36px] pointer-fine:min-w-[36px] flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors touch-manipulation"
+              aria-label="Close alert center"
+            >
+              <X size={16} />
+            </button>
+          </DrawerClose>
+        </DrawerHeader>
 
         {/* Filter Toolbar */}
-        <div className="px-5 py-3 border-b border-border space-y-2.5">
+        <div className="px-4 py-3 border-b border-border space-y-2.5 shrink-0">
           {/* Severity Filter Tabs */}
           <div className="flex items-center gap-1 p-0.5 rounded-md bg-secondary border border-border">
             <button
               type="button"
               onClick={() => setSeverityFilter('all')}
-              className={`flex-1 py-1 px-2 rounded-sm text-xs font-mono transition-all flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-h-[44px] pointer-fine:min-h-[36px] px-2 rounded-sm text-xs font-mono transition-colors flex items-center justify-center gap-1.5 touch-manipulation ${
                 severityFilter === 'all'
-                  ? 'bg-card text-foreground font-semibold shadow-xs'
+                  ? 'bg-card text-foreground font-semibold shadow-2xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <span>All</span>
-              <span className="text-[11.5px] px-1 rounded-sm bg-secondary font-mono">{alerts.length}</span>
+              <span className="text-[12px] px-1 rounded-sm bg-secondary font-mono">{alerts.length}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSeverityFilter('danger')}
-              className={`flex-1 py-1 px-2 rounded-sm text-xs font-mono transition-all flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-h-[44px] pointer-fine:min-h-[36px] px-2 rounded-sm text-xs font-mono transition-colors flex items-center justify-center gap-1.5 touch-manipulation ${
                 severityFilter === 'danger'
                   ? 'bg-destructive text-white font-semibold'
                   : 'text-destructive hover:bg-destructive/10'
@@ -139,21 +150,21 @@ export function AlertDrawer({ open, onClose }: AlertDrawerProps) {
             >
               <AlertTriangle size={12} className={`shrink-0 ${severityFilter === 'danger' ? 'text-white' : 'text-destructive'}`} />
               <span>Red</span>
-              <span className="text-[11.5px] px-1 rounded-sm font-mono">{redCount}</span>
+              <span className="text-[12px] px-1 rounded-sm font-mono">{redCount}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSeverityFilter('warning')}
-              className={`flex-1 py-1 px-2 rounded-sm text-xs font-mono transition-all flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-h-[44px] pointer-fine:min-h-[36px] px-2 rounded-sm text-xs font-mono transition-colors flex items-center justify-center gap-1.5 touch-manipulation ${
                 severityFilter === 'warning'
-                  ? 'bg-warning text-foreground font-semibold'
+                  ? 'bg-warning text-white font-semibold'
                   : 'text-warning hover:bg-warning/10'
               }`}
             >
-              <AlertTriangle size={12} className={`shrink-0 ${severityFilter === 'warning' ? 'text-foreground' : 'text-warning'}`} />
+              <AlertTriangle size={12} className={`shrink-0 ${severityFilter === 'warning' ? 'text-white' : 'text-warning'}`} />
               <span>Orange</span>
-              <span className="text-[11.5px] px-1 rounded-sm font-mono">{orangeCount}</span>
+              <span className="text-[12px] px-1 rounded-sm font-mono">{orangeCount}</span>
             </button>
           </div>
 
@@ -164,9 +175,10 @@ export function AlertDrawer({ open, onClose }: AlertDrawerProps) {
                 <MapPin size={12} />
               </div>
               <select
+                aria-label="Filter alerts by state"
                 value={selectedState}
                 onChange={(e) => setSelectedState(e.target.value)}
-                className="w-full text-xs font-mono pl-7 pr-6 py-1.5 rounded-md bg-card border border-border text-foreground focus:outline-none focus:border-foreground cursor-pointer appearance-none"
+                className="w-full min-h-[44px] pointer-fine:min-h-[36px] text-xs font-mono pl-7 pr-7 py-1.5 rounded-md bg-card border border-border text-foreground focus:outline-none focus:border-action cursor-pointer appearance-none"
               >
                 <option value="all">All States ({alerts.length})</option>
                 {uniqueStates.map(([st, count]) => (
@@ -187,10 +199,10 @@ export function AlertDrawer({ open, onClose }: AlertDrawerProps) {
                   setSeverityFilter('all');
                   setSelectedState('all');
                 }}
-                className="px-2.5 py-1.5 rounded-md border border-border bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground text-xs font-mono flex items-center gap-1 transition-colors"
+                className="min-h-[44px] pointer-fine:min-h-[36px] px-3 rounded-md border border-border bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground text-xs font-mono flex items-center gap-1 transition-colors touch-manipulation"
                 title="Reset filters"
               >
-                <RotateCcw size={11} />
+                <RotateCcw size={12} />
                 <span>Reset</span>
               </button>
             )}
@@ -198,9 +210,17 @@ export function AlertDrawer({ open, onClose }: AlertDrawerProps) {
         </div>
 
         {/* Alerts List */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-2">
-          {filteredAlerts.length === 0 ? (
-            <div className="py-12 px-4 text-center rounded-lg bg-secondary border border-border">
+        <div className="flex-1 overflow-y-auto px-4 divide-y divide-border">
+          {isLoading ? (
+            <div className="py-10 text-center text-xs text-muted-foreground">
+              Loading hazard advisories…
+            </div>
+          ) : isError ? (
+            <div className="py-10 text-center text-xs text-muted-foreground">
+              Unable to reach the alert bulletin feed right now.
+            </div>
+          ) : filteredAlerts.length === 0 ? (
+            <div className="py-10 px-4 text-center">
               <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-success" />
               <h4 className="text-sm font-semibold text-foreground">No alerts right now</h4>
               <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
@@ -212,24 +232,17 @@ export function AlertDrawer({ open, onClose }: AlertDrawerProps) {
               const isRed = alert.type === 'danger';
 
               return (
-                <div
-                  key={alert.id}
-                  className={`w-full text-left p-3 rounded-md border transition-colors ${
-                    isRed
-                      ? 'bg-destructive/5 border-destructive/20'
-                      : 'bg-warning/5 border-warning/20'
-                  }`}
-                >
+                <div key={alert.id} className="py-3">
                   <div className="flex items-start gap-2.5">
                     <AlertTriangle
-                      size={12}
+                      size={13}
                       className={`shrink-0 mt-0.5 ${isRed ? 'text-destructive' : 'text-warning'}`}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-xs font-semibold text-foreground truncate">{alert.title}</div>
                         <span
-                          className={`text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-full border shrink-0 ${
+                          className={`text-[12px] font-mono font-semibold px-2 py-0.5 rounded-full border shrink-0 ${
                             isRed
                               ? 'bg-destructive/10 text-destructive border-destructive/20'
                               : 'bg-warning/10 text-warning border-warning/20'
@@ -238,11 +251,11 @@ export function AlertDrawer({ open, onClose }: AlertDrawerProps) {
                           {isRed ? 'Red alert' : 'Orange alert'}
                         </span>
                       </div>
-                      <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1 font-mono">
-                        <MapPin size={10} className="shrink-0" />
+                      <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                        <MapPin size={11} className="shrink-0" />
                         <span className="truncate">{alert.location}</span>
                       </div>
-                      <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-border/70 font-mono text-[12px]">
+                      <div className="flex items-center justify-between mt-1.5 font-mono text-[12px]">
                         <span className="text-muted-foreground">{alert.window}</span>
                         <span className="font-semibold text-foreground">{alert.timestamp}</span>
                       </div>
@@ -254,20 +267,12 @@ export function AlertDrawer({ open, onClose }: AlertDrawerProps) {
           )}
         </div>
 
-        {/* Footer */}
-        <div className="px-5 py-3 border-t border-border bg-secondary/60">
-          <p className="text-[11.5px] font-mono text-muted-foreground text-center">
-            Multi-model blending engine · Cross-referenced with IMD/NCMRWF bulletins
+        <DrawerFooter className="py-2.5 bg-secondary/40">
+          <p className="text-[12px] text-muted-foreground text-center">
+            Cross-checked against official government weather bulletins.
           </p>
-        </div>
-      </div>
-      <style>{`
-        @keyframes slideIn {
-          from { transform: translateX(100%); }
-          to { transform: translateX(0); }
-        }
-      `}      </style>
-    </div>,
-    document.body
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
   );
 }

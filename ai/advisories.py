@@ -28,79 +28,89 @@ OUTPUT_PATH = 'outputs/advisories.csv'
 SCENARIOS = {
     'heavy_rain': {
         'badge': 'Heavy Downpour', 'tone': 'destructive',
-        'headline': 'Heavy rain expected — {evidence_rain}.',
+        'headline': 'Heavy rain expected. {evidence_rain}',
     },
     'wind': {
         'badge': 'Squally Wind', 'tone': 'destructive',
-        'headline': 'Squally wind expected — {evidence_wind}.',
+        'headline': 'Squally wind expected. {evidence_wind}',
     },
     'heat': {
         'badge': 'Heat Alert', 'tone': 'destructive',
-        'headline': 'Heat alert — {evidence_temperature}.',
+        'headline': 'Heat alert. {evidence_temperature}',
     },
     'light_rain': {
         'badge': 'Light Showers', 'tone': 'info',
-        'headline': 'Light showers expected — {evidence_rain}.',
+        'headline': 'Light showers expected. {evidence_rain}',
     },
     'calm': {
         'badge': 'All Clear', 'tone': 'muted',
-        'headline': 'No hazard thresholds crossed in the next 72h.',
+        'headline': 'No hazard thresholds crossed in the next 72 hours.',
     },
 }
 
 
 def _evidence(df, col, moderate, unit):
-    """Citation for the worst window of one variable: value, hours, peak time."""
+    """Citation for the worst window of one variable: value, hours, peak time.
+
+    Copy contract (DESIGN.md, "Copy Contract"): complete sentences, one idea
+    each, every number attached to what it measures.
+    """
     above = df[df[col] > moderate]
     if above.empty:
         peak = df.loc[df[col].idxmax()]
-        return (f"stays below {moderate:g} {unit} through 72h "
-                f"(peak {peak[col]:.1f} {unit})"), False
+        return (f"Stays below {moderate:g} {unit} through 72 hours. "
+                f"The peak is {peak[col]:.1f} {unit}."), False
     peak = above.loc[above[col].idxmax()]
     hours = len(above)
-    return (f"peak {peak[col]:.1f} {unit} around {peak['datetime']:%H:%M} IST, "
-            f"{hours}h above {moderate:g} {unit}"), True
+    return (f"The peak is {peak[col]:.1f} {unit} near {peak['datetime']:%H:%M} IST. "
+            f"It stays above {moderate:g} {unit} for {hours} hours."), True
 
 
 def _actions(scenario, ev):
     """Three (category, action, evidence_key) rows for a scenario.
-    ev keys are hybrid_forecast columns -> (peak, hours_above, peak_time, text, crossed)."""
+    ev keys are hybrid_forecast columns -> (peak, hours_above, peak_time, text, crossed).
+
+    Copy contract (DESIGN.md, "Copy Contract"): one sentence, one idea. No
+    sentence over 16 words. No semicolons. The reader is deciding whether to
+    carry an umbrella, so lead with the outcome and keep each number attached
+    to what it measures.
+    """
     if scenario == 'heavy_rain':
         peak, hours, _, _, _ = ev['rainfall']
         return [
-            ('Personal Gear', f"Rain peaks at {peak:.0f} mm/hr with {hours}h of sustained fall — carry rainwear and waterproof footwear, not a compact umbrella.", 'rainfall'),
-            ('Transit & Travel', f"Waterlogging likely during the {hours}h wet window — avoid low-lying underpasses and expect delays on flood-prone routes.", 'rainfall'),
-            ('Work & Outdoors', f"With {hours}h above alert levels, postpone non-essential field work and secure outdoor equipment before the peak.", 'rainfall'),
+            ('Personal Gear', f"Rain peaks at {peak:.0f} mm per hour and lasts {hours} hours. Carry rainwear and waterproof footwear.", 'rainfall'),
+            ('Transit & Travel', f"Expect waterlogging during the {hours}-hour wet window. Avoid low-lying underpasses.", 'rainfall'),
+            ('Work & Outdoors', f"Rain stays above alert levels for {hours} hours. Postpone non-essential field work.", 'rainfall'),
         ]
     if scenario == 'light_rain':
         peak, _, t, _, _ = ev['rainfall']
         return [
-            ('Personal Gear', f"Only {peak:.1f} mm/hr expected near {t:%H:%M} IST — keep a compact umbrella handy for the evening.", 'rainfall'),
-            ('Transit & Travel', f"Roads stay largely dry; brief damp patches possible around {t:%H:%M} IST — normal travel is fine.", 'rainfall'),
-            ('Work & Outdoors', f"Rain stays light ({peak:.1f} mm/hr peak) — outdoor work can continue with short shower breaks.", 'rainfall'),
+            ('Personal Gear', f"Rain peaks at only {peak:.1f} mm per hour near {t:%H:%M}. Keep a compact umbrella handy.", 'rainfall'),
+            ('Transit & Travel', f"Roads stay largely dry, with damp patches near {t:%H:%M}. Normal travel is fine.", 'rainfall'),
+            ('Work & Outdoors', f"Rain stays light, peaking at {peak:.1f} mm per hour. Outdoor work can continue.", 'rainfall'),
         ]
     if scenario == 'heat':
         peak, hours, t, _, _ = ev['temperature']
         return [
-            ('Hydration', f"Temperature hits {peak:.0f}°C around {t:%H:%M} IST — carry water and sip through the afternoon, don't wait for thirst.", 'temperature'),
-            ('Shade & Timing', f"{hours}h above 35°C — shift outdoor errands before 10:00 or after 17:00; midday sun is the hazard.", 'temperature'),
-            ('Vulnerable Groups', f"At {peak:.0f}°C, check on elderly neighbours and keep children indoors through the {hours}h hot spell.", 'temperature'),
+            ('Hydration', f"Temperature hits {peak:.0f}°C near {t:%H:%M}. Carry water and sip through the afternoon.", 'temperature'),
+            ('Shade & Timing', f"Temperature stays above 35°C for {hours} hours. Run outdoor errands before 10:00 or after 17:00.", 'temperature'),
+            ('Vulnerable Groups', f"Temperature hits {peak:.0f}°C. Check on elderly neighbours and keep children indoors.", 'temperature'),
         ]
     if scenario == 'wind':
         peak, hours, t, _, _ = ev['wind_speed']
         return [
-            ('Secure Loose Objects', f"Gusts reach {peak:.0f} km/h around {t:%H:%M} IST — bring in awnings, bins and rooftop items before the peak.", 'wind_speed'),
-            ('Two-Wheelers & Driving', f"{hours}h of wind above 25 km/h — expect sideways gusts on exposed roads; ride two-wheelers with extra caution.", 'wind_speed'),
-            ('Outdoor Operations', f"Sustained {peak:.0f} km/h winds — crane/lift work and temporary structures should pause during the peak window.", 'wind_speed'),
+            ('Secure Loose Objects', f"Gusts reach {peak:.0f} km/h near {t:%H:%M}. Bring in awnings, bins and rooftop items.", 'wind_speed'),
+            ('Two-Wheelers & Driving', f"Wind stays above 25 km/h for {hours} hours. Expect sideways gusts on exposed roads.", 'wind_speed'),
+            ('Outdoor Operations', f"Wind holds near {peak:.0f} km/h. Pause crane work and temporary structures during the peak.", 'wind_speed'),
         ]
     # calm — margins against each threshold, still evidence
     rain_margin = 4 - ev['rainfall'][0]
     temp_margin = 35 - ev['temperature'][0]
     wind_margin = 25 - ev['wind_speed'][0]
     return [
-        ('Rain Outlook', f"{ev['rainfall'][3]}; {rain_margin:.1f} mm of headroom before any alert.", 'rainfall'),
-        ('Temperature', f"{ev['temperature'][3]}; {temp_margin:.1f}°C below the heat-alert line.", 'temperature'),
-        ('Wind', f"{ev['wind_speed'][3]}; {wind_margin:.1f} km/h below the wind-alert line.", 'wind_speed'),
+        ('Rain Outlook', f"{ev['rainfall'][3]} There is {rain_margin:.1f} mm of headroom before any alert.", 'rainfall'),
+        ('Temperature', f"{ev['temperature'][3]} That sits {temp_margin:.1f}°C below the heat-alert line.", 'temperature'),
+        ('Wind', f"{ev['wind_speed'][3]} That sits {wind_margin:.1f} km/h below the wind-alert line.", 'wind_speed'),
     ]
 
 

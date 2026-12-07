@@ -1672,7 +1672,7 @@ export function EmptyState({
   {eyebrow && (
   <motion.p
   variants={item}
-  className="mb-2 font-mono text-[12px] font-medium uppercase leading-[1.4] tracking-[0.12em] text-muted-foreground "
+  className="mb-2 text-xs font-medium text-muted-foreground"
   >
   {eyebrow}
   </motion.p>
@@ -1999,7 +1999,7 @@ export function StatusDot({
   return (
   <span
   aria-hidden
-  className={cn('inline-block size-1.5 shrink-0 rounded-full', TONE_FILL[tone], className)}
+  className={cn('inline-block h-1.5 w-3 shrink-0 rounded-xs border border-border/60 shadow-2xs', TONE_FILL[tone], className)}
   />
   );
 }

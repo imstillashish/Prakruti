@@ -35,104 +35,95 @@ export function Hero({ meta }: HeroProps) {
   const models = ['ecmwf', 'gfs', 'icon', 'gem', 'jma', 'ukmo'];
 
   return (
-    <header className="relative overflow-hidden rounded-xl border border-border bg-gradient-to-b from-sky-500/10 via-background to-background p-3 sm:p-6 md:p-8">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+    <header className="rounded-lg border border-border bg-card p-4 sm:p-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left: Editorial Heading & Context */}
-        <div className="lg:col-span-8 space-y-3 sm:space-y-4">
-          <h1 className="text-2xl font-medium leading-[1.3] tracking-[-0.015em] text-foreground sm:text-[28px]">
+        <div className="lg:col-span-8 space-y-3">
+          <h1 className="text-[22px] font-semibold leading-[1.22] tracking-[-0.02em] text-foreground sm:text-[28px]">
             Ranked against the weather that actually happened
           </h1>
-          <p className="max-w-2xl text-[13.5px] leading-relaxed text-muted-foreground">
+          <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
             Every rank is scored against station observations, kept separate by variable, window and
             lead time. The tables below never collapse those into one number.
           </p>
 
-          {/* Stat chips row */}
+          {/* Hairline summary strip */}
           {meta ? (
-            <div className="flex flex-wrap items-center gap-2 pt-2 text-xs font-mono text-foreground/80">
-              <span className="rounded-md border border-border bg-card px-2.5 py-1 shadow-2xs">
-                {meta.window?.start ?? '—'} to {meta.window?.end ?? '—'}
-              </span>
-              <span className="rounded-md border border-border bg-card px-2.5 py-1 shadow-2xs">
-                {meta.stations_scored ?? 45} stations
-              </span>
-              <span className="rounded-md border border-border bg-card px-2.5 py-1 shadow-2xs">
-                {meta.row_count?.toLocaleString() ?? '—'} scored hours
-              </span>
-              <span className="rounded-md border border-border bg-card px-2.5 py-1 shadow-2xs">
-                {meta.methods_ranked ?? 7} methods
-              </span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border pt-3 text-xs font-mono tabular-nums text-foreground">
+              <span>{meta.window?.start ?? '—'} to {meta.window?.end ?? '—'}</span>
+              <span className="text-muted-foreground">·</span>
+              <span>{meta.stations_scored ?? 45} stations</span>
+              <span className="text-muted-foreground">·</span>
+              <span>{meta.row_count?.toLocaleString() ?? '—'} scored hours</span>
+              <span className="text-muted-foreground">·</span>
+              <span>{meta.methods_ranked ?? 7} methods</span>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2 pt-2 text-xs font-mono text-muted-foreground">
-              <span className="rounded-md border border-border bg-card px-2.5 py-1">Loading scorecard…</span>
+            <div className="border-t border-border pt-3 text-xs font-mono text-muted-foreground">
+              Loading scorecard…
             </div>
           )}
         </div>
 
-        {/* Right: Live Cycle Rail */}
-        <div className="lg:col-span-4 w-full">
-          <div className="rounded-lg border border-border/80 bg-card p-2 shadow-2xs space-y-3 sm:p-4">
-            {cycleError ? (
-              <div className="text-xs text-muted-foreground font-mono">
-                Cycle state unavailable — run the forecast pipeline
+        {/* Right: Live Cycle Rail (flat hairline column inside header) */}
+        <div className="lg:col-span-4 w-full border-t border-border pt-4 lg:border-t-0 lg:border-l lg:pl-6 lg:pt-0 space-y-2.5">
+          {cycleError ? (
+            <div className="text-xs text-muted-foreground">
+              Cycle state unavailable. Run the forecast pipeline.
+            </div>
+          ) : cycle ? (
+            <>
+              <div className="flex items-center justify-between text-xs font-mono text-foreground border-b border-border pb-2">
+                <span className="font-semibold">Cycle {cycle.cycle_id}</span>
+                <span className="text-muted-foreground">
+                  {cycle.source_completeness?.available ?? 0}/{cycle.source_completeness?.expected ?? 6} sources
+                </span>
               </div>
-            ) : cycle ? (
-              <>
-                <div className="flex items-center justify-between text-xs font-mono text-foreground/90 border-b border-border/60 pb-2">
-                  <span>Cycle {cycle.cycle_id}</span>
-                  <span className="text-muted-foreground">
-                    {cycle.source_completeness?.available ?? 0}/{cycle.source_completeness?.expected ?? 6} sources
-                  </span>
-                </div>
-                {/* Per-model receipt rows are a desktop detail; the phone hero keeps
-                    the "4/4 sources" summary line only. */}
-                <div className="hidden sm:block space-y-2">
-                  {models.map((modelKey) => {
-                    const info = cycle.models?.[modelKey];
-                    const isReceived = info?.status === 'received' || (info?.rows && info.rows > 0);
-                    const isStale = info?.status === 'stale';
+              <div className="hidden sm:block space-y-1.5">
+                {models.map((modelKey) => {
+                  const info = cycle.models?.[modelKey];
+                  const isReceived = info?.status === 'received' || (info?.rows && info.rows > 0);
+                  const isStale = info?.status === 'stale';
 
-                    return (
-                      <div
-                        key={modelKey}
-                        className="flex items-center justify-between text-xs font-mono"
-                      >
-                        <span className="uppercase font-semibold text-foreground/80">{modelKey}</span>
-                        <div className="flex items-center gap-1.5 text-muted-foreground">
-                          {isReceived ? (
-                            <>
-                              <Check size={14} className="text-success shrink-0" />
-                              <span>received · {info?.rows?.toLocaleString() ?? 0} rows</span>
-                            </>
-                          ) : isStale ? (
-                            <>
-                              <Clock size={14} className="text-warning shrink-0" />
-                              <span>stale — previous cycle</span>
-                            </>
-                          ) : (
-                            <>
-                              <AlertTriangle size={14} className="text-destructive shrink-0" />
-                              <span>missing</span>
-                            </>
-                          )}
-                        </div>
+                  return (
+                    <div
+                      key={modelKey}
+                      className="flex items-center justify-between text-xs font-mono"
+                    >
+                      <span className="font-semibold text-foreground">{modelKey.toUpperCase()}</span>
+                      <div className="flex items-center gap-1.5 text-muted-foreground">
+                        {isReceived ? (
+                          <>
+                            <Check size={14} className="text-success shrink-0" />
+                            <span>received · {info?.rows?.toLocaleString() ?? 0} rows</span>
+                          </>
+                        ) : isStale ? (
+                          <>
+                            <Clock size={14} className="text-warning shrink-0" />
+                            <span>stale (previous cycle)</span>
+                          </>
+                        ) : (
+                          <>
+                            <AlertTriangle size={14} className="text-destructive shrink-0" />
+                            <span>missing</span>
+                          </>
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
-                {cycle.source_completeness?.fallback && (
-                  <div className="pt-1 text-[12px] font-mono text-warning border-t border-border/60">
-                    fallback blending in effect
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="text-xs text-muted-foreground font-mono animate-pulse">
-                Loading cycle rail…
+                    </div>
+                  );
+                })}
               </div>
-            )}
-          </div>
+              {cycle.source_completeness?.fallback && (
+                <div className="pt-1.5 text-[12px] font-mono text-warning border-t border-border">
+                  fallback blending in effect
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="text-xs text-muted-foreground font-mono animate-pulse">
+              Loading cycle rail…
+            </div>
+          )}
         </div>
       </div>
     </header>

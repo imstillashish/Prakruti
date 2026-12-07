@@ -5,8 +5,6 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { getBackendStatus, getMetadata, SERVER_WAKING_UP_MSG, type BackendStatusType } from '@/lib/api';
 import { MorMark } from '@/components/brand/MorMark';
-import SplitFlapText from '@/components/SplitFlapText';
-import DotGrid from '@/components/DotGrid';
 import { AlertTriangle, ArrowRight, CheckCircle2, Gauge, Layers, RefreshCw, Satellite, Send, ShieldCheck } from '@/components/icons';
 
 const SEEN_KEY = 'prakruti:welcome-seen';
@@ -14,15 +12,15 @@ const SEEN_KEY = 'prakruti:welcome-seen';
 const STEPS = [
   {
     title: 'Every national weather model, one forecast.',
-    lede: 'Prakruti runs the world’s forecasting supercomputers side by side, then blends them into one answer for each monitored station.',
+    lede: 'Prakruti runs the world’s forecasting supercomputers side by side. It blends them into one answer for each station.',
   },
   {
     title: 'Trust is measured, not assumed.',
-    lede: 'Each model is scored against observed weather, so the blend re-weights toward whichever wins for that variable and lead time.',
+    lede: 'Each model is scored against the weather that happened. The blend then favours whichever model won for that variable and lead time.',
   },
   {
     title: 'Your own model can earn a seat here.',
-    lede: 'Post your model’s hourly rows: the engine scores them and prices the weight they would earn before admitting anything.',
+    lede: 'Post your model’s hourly rows. The engine scores them and prices their weight before admitting anything.',
   },
   {
     title: 'Warming the forecast engine.',
@@ -210,38 +208,13 @@ export function WelcomeSplash() {
         Step {step + 1} of {STEPS.length}: {copy.title}
       </div>
 
-      {/* Ambient dot field — geometry on a measuring surface, not decoration.
-          It listens to the pointer on window, so it stays non-interactive here. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <DotGrid
-          dotSize={3}
-          gap={26}
-          baseColor="#e6e8ec"
-          activeColor="#0d74ce"
-          proximity={130}
-          speedTrigger={100}
-        />
-      </div>
-
       <header className="relative z-10 flex items-center justify-between gap-4 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8 sm:pt-6">
         <div className="flex items-center gap-2.5">
           <MorMark className="h-7 w-7 shrink-0 text-foreground sm:h-8 sm:w-8" />
-          <SplitFlapText
-            words={['PRAKRUTI', 'प्रकृति']}
-            flipDuration={0.12}
-            stagger={0.06}
-            cycleDelay={3600}
-            charset="alphanumeric"
-            flipsPerChar={8}
-            tileColor="#171717"
-            textColor="#ffffff"
-            tileRadius={4}
-            gap={2}
-            fontSize={16}
-            loop
-            padTo={8}
-            aria-label="Prakruti"
-          />
+          <div className="flex items-baseline gap-2">
+            <span className="text-[17px] font-semibold tracking-[-0.03em] text-foreground">Prakruti</span>
+            <span className="hidden text-sm text-muted-foreground sm:inline" lang="hi">प्रकृति</span>
+          </div>
         </div>
         <button
           type="button"
@@ -307,7 +280,7 @@ export function WelcomeSplash() {
         </AnimatePresence>
       </div>
 
-      <footer className="relative z-10 border-t border-border bg-background/85 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:px-8">
+      <footer className="relative z-10 border-t border-border bg-background px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1.5" role="group" aria-label="Welcome steps">
             {STEPS.map((s, i) => (
@@ -326,14 +299,8 @@ export function WelcomeSplash() {
               >
                 <span className="relative h-1 w-full overflow-hidden rounded-full bg-secondary">
                   <span
-                    className="absolute inset-y-0 left-0 bg-[var(--colorway-deep-ocean)] transition-[width] duration-500 ease-out"
-                    style={{
-                      width: i <= step ? '100%' : '0%',
-                      // The step you are on carries the moving ramp; the ones
-                      // behind it hold the flat base, so the track reads as a
-                      // route rather than four identical fills.
-                      backgroundImage: i === step ? 'var(--colorway-ramp-ocean)' : undefined,
-                    }}
+                    className="absolute inset-y-0 left-0 bg-action transition-[width] duration-500 ease-out"
+                    style={{ width: i <= step ? '100%' : '0%' }}
                   />
                 </span>
               </button>
@@ -353,7 +320,7 @@ export function WelcomeSplash() {
             <button
               type="button"
               onClick={() => (lastStep ? dismiss() : go(step + 1))}
-              className="gradient-animated-ocean group flex h-11 flex-1 items-center justify-center gap-2 rounded-md px-5 text-sm font-semibold transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-none"
+              className="group flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-action px-5 text-sm font-semibold text-primary-foreground transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-none"
             >
               {lastStep ? 'Enter the dashboard' : 'Continue'}
               <ArrowRight size={16} />
@@ -718,7 +685,7 @@ function EngineState({
         <span aria-hidden className="loading-sweep block h-0.5 overflow-hidden bg-secondary">
           <span
             className="block h-full w-1/2"
-            style={{ backgroundColor: 'var(--colorway-deep-ocean)', backgroundImage: 'var(--colorway-ramp-ocean)' }}
+            style={{ backgroundColor: 'var(--colorway-deep-ocean)' }}
           />
         </span>
       )}

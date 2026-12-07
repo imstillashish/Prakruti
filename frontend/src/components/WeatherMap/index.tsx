@@ -1,11 +1,13 @@
 'use client';
+
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { MapPin, Info, Lock, Pointer } from '@/components/icons';
-import { Badge } from '@/components/ui/badge';
+import { AnimatedTabs, type AnimatedTabItem } from '@/components/ui/animated-tabs';
 import { LoadingState } from '@/components/ui/LoadingState';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { CityForecast } from '@/types';
+import type { CityForecast, LeadTime } from '@/types';
 
 // Dynamically import Leaflet with SSR disabled
 const RealLeafletMap = dynamic(() => import('./RealLeafletMap'), {
@@ -13,14 +15,20 @@ const RealLeafletMap = dynamic(() => import('./RealLeafletMap'), {
   loading: () => (
     <LoadingState
       label="Loading synoptic map"
-      hint="CartoDB tiles · 45 station markers"
+      hint="45 station markers · India"
       rows={4}
-      className="h-[280px] sm:h-[360px] lg:h-[480px]"
+      className="h-[240px] sm:h-[360px] lg:h-[480px]"
     />
   ),
 });
 
-const LEAD_TIMES = ['6h', '12h', '24h', '48h', '72h'];
+const LEAD_TABS: readonly AnimatedTabItem<LeadTime>[] = [
+  { id: '6h', label: '6h' },
+  { id: '12h', label: '12h' },
+  { id: '24h', label: '24h' },
+  { id: '48h', label: '48h' },
+  { id: '72h', label: '72h' },
+];
 
 interface WeatherMapProps {
   selectedCity?: string | null;
@@ -31,60 +39,63 @@ interface WeatherMapProps {
 }
 
 export function WeatherMap({ selectedCity, onSelectCity, fillHeight }: WeatherMapProps) {
-  const [leadTime, setLeadTime] = useState('24h');
+  const [leadTime, setLeadTime] = useState<LeadTime>('24h');
   const [isMapActive, setIsMapActive] = useState(false);
-  const [isTwoFingerTouch, setIsTwoFingerTouch] = useState(false);
+
+  const infoTrigger = (
+    <button
+      type="button"
+      aria-label="About the map"
+      className="flex min-h-[44px] min-w-[44px] pointer-fine:min-h-0 pointer-fine:min-w-0 pointer-fine:size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring touch-manipulation"
+    >
+      <Info size={15} />
+    </button>
+  );
+
+  const infoContent = (
+    <div className="max-w-56 text-xs">
+      <span className="font-semibold text-foreground">Map coverage</span>
+      <p className="mt-1 text-muted-foreground">
+        Station forecasts georeferenced across 45 Indian monitoring hubs. Switch lead times to preview expected conditions.
+      </p>
+    </div>
+  );
 
   return (
     <section className={`rounded-lg border border-border bg-card overflow-hidden${fillHeight ? ' flex flex-col h-full' : ''}`}>
-      {/* Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-2.5 border-b border-border">
-        <div className="flex items-center gap-2 min-w-0">
-          <MapPin size={16} className="shrink-0 text-foreground" />
+      {/* Map header */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 border-b border-border">
+        <div className="flex min-w-0 items-center gap-2">
+          <MapPin size={16} className="shrink-0 text-action" />
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-foreground tracking-tight">
-                Weather map
-              </span>
-              <Badge variant="rain">45 stations</Badge>
-            </div>
-            <p className="text-[12px] text-muted-foreground mt-0.5">Live readings from 45 stations across India</p>
+            <h2 className="text-sm font-semibold text-foreground">India weather map</h2>
+            <p className="text-xs text-muted-foreground">45 stations · {leadTime} lead view</p>
           </div>
         </div>
 
-        <div className="flex items-center flex-wrap gap-2">
-          {/* Lead time selector */}
-          <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-secondary border border-border">
-            {LEAD_TIMES.map((t) => (
-              <button
-                key={t}
-                onClick={() => setLeadTime(t)}
-                aria-pressed={leadTime === t}
-                className={`relative px-4 py-2 min-h-[44px] sm:min-h-[36px] flex items-center text-xs font-mono rounded-sm transition-colors duration-100 touch-manipulation after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] ${
-                  leadTime === t
-                    ? 'gradient-on-active font-semibold'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-                type="button"
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+        <div className="flex items-center gap-1.5 max-w-full">
+          <AnimatedTabs
+            tabs={LEAD_TABS}
+            activeTab={leadTime}
+            onChange={setLeadTime}
+            layoutId={fillHeight ? 'weather-map-lead-fill' : 'weather-map-lead'}
+            variant="segment"
+            size="sm"
+            ariaLabel="Forecast lead time"
+          />
 
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="p-1.5 text-muted-foreground hover:text-foreground cursor-help">
-                <Info size={14} />
-              </div>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-56 text-xs font-mono">
-              <span className="font-bold">Cartographic Standard</span>
-              <p className="text-muted-foreground mt-1 font-sans">
-                Georeferenced to Survey of India &amp; CartoDB synoptic grid.
-              </p>
-            </TooltipContent>
-          </Tooltip>
+          <span className="hidden md:inline-flex">
+            <Tooltip>
+              <TooltipTrigger asChild>{infoTrigger}</TooltipTrigger>
+              <TooltipContent className="p-2.5">{infoContent}</TooltipContent>
+            </Tooltip>
+          </span>
+          <span className="md:hidden">
+            <Popover>
+              <PopoverTrigger asChild>{infoTrigger}</PopoverTrigger>
+              <PopoverContent className="w-60 p-2.5">{infoContent}</PopoverContent>
+            </Popover>
+          </span>
         </div>
       </div>
 
@@ -98,47 +109,30 @@ export function WeatherMap({ selectedCity, onSelectCity, fillHeight }: WeatherMa
           fillHeight={fillHeight}
         />
 
-        {/* Mobile & Touch Gesture Isolation Guard (Viewport < 1024px) */}
+        {/* Mobile keeps the map visible while the page owns vertical scrolling.
+            One small control switches between reading and exploring. */}
         {!isMapActive && (
-          <div
-            className={`lg:hidden absolute inset-0 z-[550] flex flex-col items-center justify-center bg-black/10 backdrop-blur-[1px] select-none touch-pan-y transition-opacity ${
-              isTwoFingerTouch ? 'pointer-events-none' : 'pointer-events-auto'
-            }`}
-            onTouchStart={(e) => {
-              if (e.touches.length >= 2) setIsTwoFingerTouch(true);
-            }}
-            onTouchMove={(e) => {
-              if (e.touches.length >= 2) setIsTwoFingerTouch(true);
-            }}
-            onTouchEnd={(e) => {
-              if (e.touches.length < 2) setIsTwoFingerTouch(false);
-            }}
-            onTouchCancel={() => setIsTwoFingerTouch(false)}
-          >
+          <div className="lg:hidden absolute top-3 left-3 z-[600]">
             <button
               type="button"
               onClick={() => setIsMapActive(true)}
-              className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] rounded-full bg-card/95 text-foreground border border-border shadow-lg text-xs font-semibold active:scale-95 transition-all cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-card/95 px-3 text-xs font-semibold text-foreground shadow-md border border-border active:scale-95 transition-transform cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <Pointer size={16} className="text-action" />
-              <span>Tap to interact with map</span>
+              <Pointer size={15} className="text-action" />
+              <span>Explore map</span>
             </button>
-            <span className="mt-2 text-[11.5px] sm:text-[12px] font-mono text-muted-foreground bg-card/90 px-2.5 py-1 rounded-full border border-border shadow-xs">
-              Use 2 fingers to pan/zoom · Tap to unlock
-            </span>
           </div>
         )}
 
-        {/* Floating Lock Map Button when unlocked (Viewport < 1024px) */}
         {isMapActive && (
-          <div className="lg:hidden absolute top-3 right-3 z-[600]">
+          <div className="lg:hidden absolute top-3 left-3 z-[600]">
             <button
               type="button"
               onClick={() => setIsMapActive(false)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-md bg-card/95 text-foreground border border-border shadow-md text-xs font-mono font-medium active:scale-95 transition-all cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-card/95 px-3 text-xs font-medium text-foreground shadow-md border border-border active:scale-95 transition-transform cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <Lock size={14} className="text-muted-foreground" />
-              <span>Lock map (Scroll page)</span>
+              <span>Done exploring</span>
             </button>
           </div>
         )}

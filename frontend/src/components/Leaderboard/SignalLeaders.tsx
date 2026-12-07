@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { LeaderboardMeta, LeaderboardRow } from '@/lib/api';
 import { getModelLeaderboard } from '@/lib/api';
-import { SERIES } from '@/lib/palette';
+import { METHOD_COLOR, SERIES } from '@/lib/palette';
 import type { ModelName } from '@/lib/palette';
 import type { LeaderboardCategory, LeaderboardState } from './types';
 import { CATEGORY_VARIABLE, VARIABLE_UNIT } from './types';
@@ -120,18 +120,17 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
         <h2 className="text-lg font-semibold tracking-tight text-foreground">
           Signal Leaders & Key Findings
         </h2>
-        <p className="hidden sm:block text-xs text-muted-foreground font-mono">
+        <p className="hidden sm:block text-xs text-muted-foreground">
           Precomputed operational highlights across observation-stratified benchmarks.
         </p>
       </div>
 
-      {/* Phone folds the whole block behind one row — the category view has to hold
-          the 3.0-viewport scroll budget, and the bench above already carries the ranks. */}
+      {/* Phone folds the whole block behind one row */}
       <button
         type="button"
         onClick={() => setPhoneShow(!phoneShow)}
         aria-expanded={phoneShow}
-        className="sm:hidden w-full min-h-[44px] flex items-center justify-between gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-mono text-primary cursor-pointer shadow-2xs hover:bg-muted/30"
+        className="sm:hidden w-full min-h-[44px] flex items-center justify-between gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-mono text-action cursor-pointer hover:bg-muted/30"
       >
         <span>
           {phoneShow
@@ -158,20 +157,19 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
           const ciStr = ciDiff !== null ? ` ±${ciDiff}` : '';
 
           let sentence = '';
-          let icon = <Award size={18} className="text-primary shrink-0" />;
+          let icon = <Award size={18} className="text-action shrink-0" />;
 
           if (sig.id === 'lowest_error') {
-            sentence = `${leaderName} has the lowest average error — MAE ${sig.value.toFixed(2)} ${unit}${ciStr}`;
+            sentence = `${leaderName} has the lowest average error, at ${sig.value.toFixed(2)} ${unit}${ciStr}`;
             icon = <Activity size={18} className="text-success shrink-0" />;
           } else if (sig.id === 'best_extreme') {
             const phrase = EXTREME_PHRASES[sig.variable] || 'extremes';
-            sentence = `${leaderName} catches ${phrase} best — CSI ${sig.value.toFixed(2)}${ciStr} across ${sig.cases ?? 0} events`;
+            sentence = `${leaderName} catches ${phrase} best. It scored ${sig.value.toFixed(2)}${ciStr} across ${sig.cases ?? 0} events.`;
             icon = <AlertTriangle size={18} className="text-warning shrink-0" />;
           } else if (sig.id === 'best_lead') {
-            sentence = `${leaderName} holds up best at day 3 — MAE ${sig.value.toFixed(2)} ${unit}${ciStr}`;
-            icon = <Clock size={18} className="text-primary shrink-0" />;
+            sentence = `${leaderName} holds up best at day 3, at ${sig.value.toFixed(2)} ${unit}${ciStr}`;
+            icon = <Clock size={18} className="text-action shrink-0" />;
           } else if (sig.id === 'blend_gain') {
-            // delta_pct is published in percent points, not a ratio.
             const pct = sig.delta_pct !== null ? Math.abs(sig.delta_pct).toFixed(1) : '0';
             const isPositive = (sig.delta_pct ?? 0) >= 0;
             if (isPositive) {
@@ -179,10 +177,9 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
             } else {
               sentence = `The Prakruti blend trails ${beatenName} by ${pct}%`;
             }
-            icon = <Award size={18} className="text-primary shrink-0" />;
+            icon = <Award size={18} className="text-action shrink-0" />;
           }
 
-          // Context click handler to scroll up and update bench
           const handleClick = () => {
             const targetCategory =
               sig.variable === 'wind_speed'
@@ -196,20 +193,20 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
               lead: sig.lead_days,
             });
 
-            // Smooth scroll to bench element
             const el = document.getElementById('leaderboard-bench');
             if (el) el.scrollIntoView({ behavior: 'smooth' });
           };
 
           return (
-            <div
+            <button
               key={`${sig.id}-${sig.variable}`}
+              type="button"
               onClick={handleClick}
-              className={`rounded-lg border border-border bg-card p-4 shadow-2xs hover:border-border/80 transition-all cursor-pointer flex-col justify-between space-y-3 group ${
+              className={`rounded-lg border border-border bg-card p-4 text-left hover:border-action/40 transition-colors cursor-pointer flex-col justify-between space-y-3 group touch-manipulation ${
                 idx >= 2 && !showAllMobile ? 'hidden sm:flex' : 'flex'
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-2 w-full">
                 <div className="flex items-center gap-1.5">
                   <span className="p-1.5 rounded-md bg-muted/60 text-foreground border border-border/40">
                     {icon}
@@ -223,11 +220,11 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
               <p className="text-sm font-medium text-foreground leading-snug">
                 {sentence}
               </p>
-              <div className="flex items-center gap-1 text-[12px] font-mono text-primary group-hover:underline pt-2 border-t border-border/40">
+              <div className="flex items-center gap-1 text-[12px] font-mono text-action group-hover:underline pt-2 border-t border-border/60 w-full">
                 <span>Inspect in scorecard</span>
                 <ArrowRight size={12} className="transition-transform group-hover:translate-x-0.5" />
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -237,7 +234,7 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
         <button
           type="button"
           onClick={() => setShowAllMobile(!showAllMobile)}
-          className="sm:hidden w-full h-10 min-h-[44px] flex items-center justify-center gap-1.5 rounded-md border border-border bg-card text-xs font-mono text-primary cursor-pointer shadow-2xs hover:bg-muted/30"
+          className="sm:hidden w-full min-h-[44px] flex items-center justify-center gap-1.5 rounded-md border border-border bg-card text-xs font-mono text-action cursor-pointer hover:bg-muted/30"
         >
           <span>{showAllMobile ? 'Show fewer signals' : `View all ${displaySignals.length} signals`}</span>
         </button>
@@ -249,10 +246,10 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
           className={`${phoneShow ? 'grid' : 'hidden'} grid-cols-1 md:grid-cols-2 gap-6 pt-2 sm:grid`}
         >
           {/* Extreme Detection Board */}
-          <div className="rounded-lg border border-border bg-card p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+          <div className="rounded-lg border border-border bg-card p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-2.5">
               <div>
-                <h3 className="font-mono text-xs font-semibold tracking-[0.01em] text-foreground">
+                <h3 className="text-xs font-semibold tracking-[0.01em] text-foreground">
                   Extreme Detection (CSI)
                 </h3>
                 <p className="text-[12px] text-muted-foreground font-mono">
@@ -268,7 +265,7 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
                   });
                   document.getElementById('leaderboard-bench')?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="text-xs font-mono text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] pointer-fine:min-h-0 px-2 text-xs font-mono text-action hover:underline flex items-center gap-1 cursor-pointer touch-manipulation"
               >
                 <span>View full ranking</span>
                 <ArrowRight size={12} />
@@ -278,17 +275,17 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
             {boardsLoading ? (
               <BoardSkeleton />
             ) : extremeBoard.length > 0 ? (
-              <div className="space-y-2">
+              <div className="divide-y divide-border">
                 {extremeBoard.map((row) => {
                   const mKey = row.method.toUpperCase();
                   const seriesColor =
                     SERIES[mKey as ModelName] ||
-                    (row.tier === 'blend' ? '#0d74ce' : '#64748b');
+                    (row.tier === 'blend' ? METHOD_COLOR.blend : METHOD_COLOR.baseline);
 
                   return (
                     <div
                       key={row.method}
-                      className="flex items-center justify-between text-xs font-mono p-2 rounded-md bg-muted/20"
+                      className="flex items-center justify-between text-xs font-mono py-2"
                     >
                       <div className="flex items-center gap-2">
                         <span className="font-bold w-5">#{row.rank}</span>
@@ -296,7 +293,7 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
                           className="w-3 h-1.5 rounded-xs border border-border/60 shadow-2xs shrink-0"
                           style={{ backgroundColor: seriesColor }}
                         />
-                        <span className="font-medium text-foreground">
+                        <span className="font-medium font-sans text-foreground">
                           {METHOD_LABELS[row.method] || row.method}
                         </span>
                       </div>
@@ -308,18 +305,18 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
                 })}
               </div>
             ) : (
-              <div className="text-xs font-mono text-muted-foreground py-4 text-center">
+              <div className="text-xs text-muted-foreground py-4 text-center">
                 No extreme detection records published for this threshold.
               </div>
             )}
           </div>
 
-          {/* At Range — Day 3 Board */}
-          <div className="rounded-lg border border-border bg-card p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+          {/* At Range - Day 3 Board */}
+          <div className="rounded-lg border border-border bg-card p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-2.5">
               <div>
-                <h3 className="font-mono text-xs font-semibold tracking-[0.01em] text-foreground">
-                  At Range — Day 3 (MAE)
+                <h3 className="text-xs font-semibold tracking-[0.01em] text-foreground">
+                  At Range · Day 3 (MAE)
                 </h3>
                 <p className="text-[12px] text-muted-foreground font-mono">
                   72-hour lead time accuracy · lower is better
@@ -334,7 +331,7 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
                   });
                   document.getElementById('leaderboard-bench')?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="text-xs font-mono text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] pointer-fine:min-h-0 px-2 text-xs font-mono text-action hover:underline flex items-center gap-1 cursor-pointer touch-manipulation"
               >
                 <span>View full ranking</span>
                 <ArrowRight size={12} />
@@ -344,17 +341,17 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
             {boardsLoading ? (
               <BoardSkeleton />
             ) : leadBoard.length > 0 ? (
-              <div className="space-y-2">
+              <div className="divide-y divide-border">
                 {leadBoard.map((row) => {
                   const mKey = row.method.toUpperCase();
                   const seriesColor =
                     SERIES[mKey as ModelName] ||
-                    (row.tier === 'blend' ? '#0d74ce' : '#64748b');
+                    (row.tier === 'blend' ? METHOD_COLOR.blend : METHOD_COLOR.baseline);
 
                   return (
                     <div
                       key={row.method}
-                      className="flex items-center justify-between text-xs font-mono p-2 rounded-md bg-muted/20"
+                      className="flex items-center justify-between text-xs font-mono py-2"
                     >
                       <div className="flex items-center gap-2">
                         <span className="font-bold w-5">#{row.rank}</span>
@@ -362,7 +359,7 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
                           className="w-3 h-1.5 rounded-xs border border-border/60 shadow-2xs shrink-0"
                           style={{ backgroundColor: seriesColor }}
                         />
-                        <span className="font-medium text-foreground">
+                        <span className="font-medium font-sans text-foreground">
                           {METHOD_LABELS[row.method] || row.method}
                         </span>
                       </div>
@@ -374,7 +371,7 @@ export function SignalLeaders({ category, meta, onSelectContext }: SignalLeaders
                 })}
               </div>
             ) : (
-              <div className="text-xs font-mono text-muted-foreground py-4 text-center">
+              <div className="text-xs text-muted-foreground py-4 text-center">
                 No day-3 lead scores published for this variable.
               </div>
             )}

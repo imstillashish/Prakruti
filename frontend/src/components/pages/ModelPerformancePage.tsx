@@ -17,8 +17,8 @@ export function ModelPerformancePage() {
   const answer = !finding
     ? 'Every model is scored against the same measured hours.'
     : finding.blendWins
-      ? `The blend's average miss is ${finding.blendMae.toFixed(2)}°C — lower than any single model's ${finding.bestModelMae.toFixed(2)}°C.`
-      : `The blend's average miss is ${finding.blendMae.toFixed(2)}°C. ${finding.bestModel} alone is closer, at ${finding.bestModelMae.toFixed(2)}°C.`;
+      ? `The blend misses by ${finding.blendMae.toFixed(2)}°C. Every single model is further out.`
+      : `The blend misses by ${finding.blendMae.toFixed(2)}°C. ${finding.bestModel} is closer, at ${finding.bestModelMae.toFixed(2)}°C.`;
 
   return (
     <div className="space-y-8">
@@ -26,7 +26,7 @@ export function ModelPerformancePage() {
         icon={BarChart3}
         title="Accuracy"
         answer={answer}
-        sub="Scored against reanalysis for the same hours, on the same districts."
+        sub="Every model is scored against the weather that was measured."
       />
 
       <ModelSkillPanel onFinding={setFinding} />
@@ -34,10 +34,12 @@ export function ModelPerformancePage() {
       <More label="How the score is measured">
         <Prose>
           <p>
-            Every model&rsquo;s forecast is stored, then compared with what the reanalysis says actually
-            happened at the same hour. The difference is the error. A model that is consistently wrong in
-            the same direction gets no credit for being close on average — the score punishes bias as
-            well as spread.
+            Every model&rsquo;s forecast is stored. It is then compared with the weather that was actually
+            measured at the same hour. The difference is the error.
+          </p>
+          <p className="mt-3">
+            A model that is consistently wrong in the same direction gets no credit. The score punishes
+            bias as well as spread.
           </p>
           <p className="mt-3">
             The blend is scored the same way, on the same hours, from the same held-out record. No model

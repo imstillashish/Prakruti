@@ -1,7 +1,7 @@
 'use client';
 import { DataHealthPanel } from '@/components/DataHealth';
 import { PageHeader } from '@/components/shell/PageHeader';
-import { Answer, More, Prose } from '@/components/plain/Plain';
+import { More, Prose } from '@/components/plain/Plain';
 import { Activity } from '@/components/icons';
 
 export function DataHealthPage() {
@@ -20,23 +20,23 @@ export function DataHealthPage() {
       <More label="What the engine checks, and when">
         <Prose>
           <p>
-            Four cycles a day, at 00, 06, 12 and 18 UTC. Each cycle pulls the latest run from every
-            model, verifies yesterday&rsquo;s forecast against the ERA5 reanalysis, and recalculates how
-            much weight each model has earned for each district and variable.
+            Four cycles a day. They run at 00, 06, 12 and 18 UTC. Each cycle pulls the latest run
+            from every model. It checks yesterday&rsquo;s forecast against the measured weather. Then
+            it recalculates how much weight each model has earned.
           </p>
           <p className="mt-3">
-            Verification is against reanalysis, not against another forecast — the engine is scored on
-            what the weather actually did. That record is what the accuracy page draws its error bars
-            from, and what makes the weights move.
+            The check is against what the weather actually did, not against another forecast. That
+            record is what the accuracy page draws its error bars from. It is also what makes the
+            weights move.
           </p>
           <dl className="mt-5 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border pt-4 sm:grid-cols-3">
             {[
               { k: 'Cycles', v: '4 per day, 00 / 06 / 12 / 18 UTC' },
-              { k: 'Ground truth', v: 'ERA5 reanalysis, via Open-Meteo' },
+              { k: 'Ground truth', v: 'Measured weather, via Open-Meteo' },
               { k: 'Weights', v: 'Recalculated every cycle, per district' },
             ].map((row) => (
               <div key={row.k}>
-                <dt className="text-[11.5px] text-muted-foreground">{row.k}</dt>
+                <dt className="text-[12px] text-muted-foreground">{row.k}</dt>
                 <dd className="mt-0.5 text-[13px] text-foreground">{row.v}</dd>
               </div>
             ))}

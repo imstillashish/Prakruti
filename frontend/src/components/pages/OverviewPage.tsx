@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { CloudRain, Thermometer, Wind, Droplets, MapPin, ShieldCheck } from '@/components/icons';
+import { ArrowRight, CloudRain, Droplets, MapPin, ShieldCheck, Wind } from '@/components/icons';
 import { SunGlyph, CloudGlyph, RainGlyph, StormGlyph } from '@/components/icons/weather-glyphs';
 import { getForecast, getDecision, getLiveConditions } from '@/lib/api';
 import type { ForecastRecord, DecisionPayload, LiveConditions } from '@/lib/api';
 import { More } from '@/components/plain/Plain';
+import { DeltaNumber } from '@/components/ui/delta-number';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { WeatherMap } from '@/components/WeatherMap';
 import { ForecastTimeline } from '@/components/ForecastTimeline';
 import { ModelContribution } from '@/components/ModelContribution';
@@ -25,20 +27,20 @@ interface Day {
   low: number | null;
   rainTotal: number | null;
   maxWind: number | null;
-  avgHumidity: number;
-  condition: string;
   icon: 'clear' | 'cloud' | 'rain' | 'storm';
   hours: ForecastRecord[];
 }
 
+const CONDITION_LABEL: Record<Day['icon'], string> = {
+  clear: 'Clear sky',
+  cloud: 'Partly cloudy',
+  rain: 'Rain expected',
+  storm: 'Heavy rain',
+};
+
 /**
  * Today, in the shape people actually read weather in: one number, one
- * sentence, one action — then strips of detail.
- *
- * The old page opened with a grid of six equal-weight panels and asked the
- * reader to assemble the answer. This one opens with the temperature, the
- * condition, and what to do about it, and puts the map, the model weights and
- * the health telemetry behind one disclosure.
+ * sentence, one action, then strips of detail.
  */
 export function OverviewPage({
   selectedCity,
@@ -53,11 +55,10 @@ export function OverviewPage({
   const [records, setRecords] = useState<ForecastRecord[]>([]);
   const [live, setLive] = useState<LiveConditions | null>(null);
   const [decision, setDecision] = useState<DecisionPayload | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [loadedCity, setLoadedCity] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    setLoaded(false);
     Promise.all([
       getForecast(city).catch(() => [] as ForecastRecord[]),
       getDecision(city).catch(() => null),
@@ -67,164 +68,212 @@ export function OverviewPage({
       setRecords(f ?? []);
       setDecision(d);
       setLive(l);
-      setLoaded(true);
+      setLoadedCity(city);
     });
     return () => {
       alive = false;
     };
   }, [city]);
 
+  const isInitialLoading = loadedCity === null;
+  const isFetchingCity = loadedCity !== city;
   const days = useMemo(() => buildDays(records), [records]);
   const today = days[0];
 
-  // The decision payload publishes an agreement score (0-100) even when its
-  // confidence score is null. That is the engine's own statement about how
-  // much the models back each other up — a real number, not a stand-in.
   const certainty = decision?.records?.[0]?.agreement_score ?? null;
 
-  // "Now" is the live observation when we have one; the forecast's first hour
-  // is the fallback. Two different things, so they are never mixed.
-  const nowTemp = live?.current.temperature ?? today?.hours[0]?.blend_temperature;
+  const nowTemp = live?.current.temperature ?? today?.hours[0]?.blend_temperature ?? null;
   const feelsLike = live?.current.feels_like ?? nowTemp;
-  const condition = live?.current.condition ?? today?.condition ?? '—';
+  const condition = live?.current.condition ?? (today ? CONDITION_LABEL[today.icon] : '—');
+  const humidity = live?.current.humidity ?? null;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* ---- The number, the sentence, the action ------------------ */}
+    <div className="space-y-5 sm:space-y-8">
+      <section className="grid grid-cols-1 gap-5 border-y border-border py-4 sm:py-6 lg:grid-cols-12 lg:gap-8 lg:py-8">
+        {/* ---- The answer -------------------------------------------- */}
         <section className="lg:col-span-5">
-          <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-            <MapPin size={12} className="shrink-0" />
-            <span className="font-medium text-foreground">{city}</span>
-            {live?.observed_at_ist && (
-              <>
-                <span aria-hidden>·</span>
-                <span>observed {live.observed_at_ist}</span>
-              </>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <MapPin size={14} className="shrink-0 text-action" />
+            <span className="font-semibold text-foreground">{city}</span>
+            {live?.observed_at_ist && <span>observed {live.observed_at_ist}</span>}
+            {isFetchingCity && !isInitialLoading && (
+              <span className="font-mono text-xs text-muted-foreground">Updating…</span>
             )}
           </div>
 
-          {nowTemp != null ? (
+          {isInitialLoading && nowTemp == null ? (
             <>
-              <div className="mt-3 flex items-start gap-4">
-                <span className="text-[64px] font-medium leading-[0.85] tracking-[-0.04em] tabular-nums text-foreground sm:text-[76px]">
-                  {Math.round(nowTemp)}°
-                </span>
-                <div className="min-w-0 pt-1">
-                  <p className="text-[19px] font-medium leading-tight text-foreground">{condition}</p>
-                  {feelsLike != null && Math.abs(feelsLike - nowTemp) >= 1 && (
-                    <p className="mt-0.5 text-[13px] text-muted-foreground">
-                      Feels like {Math.round(feelsLike)}°
-                    </p>
-                  )}
-                </div>
+              <h1 className="mt-5 text-[76px] font-semibold leading-[0.82] tracking-[-0.05em] text-muted-foreground/35 sm:text-[108px]">
+                —
+              </h1>
+              <div className="mt-5">
+                <LoadingState
+                  label={`Loading ${city} forecast`}
+                  hint="Fetching live observations and blended model cycle"
+                  rows={3}
+                />
               </div>
+            </>
+          ) : nowTemp != null ? (
+            <>
+              <h1 className="mt-4 sm:mt-6 flex items-start gap-4 sm:gap-5">
+                <DeltaNumber
+                  value={nowTemp}
+                  decimals={0}
+                  unit="°"
+                  showDelta={false}
+                  valueClassName="font-sans text-[76px] font-semibold leading-[0.82] tracking-[-0.05em] text-foreground sm:text-[108px]"
+                />
+                <span className="min-w-0 pt-2">
+                  <span className="block text-[22px] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[26px]">
+                    {condition}
+                  </span>
+                  {feelsLike != null && Math.abs(feelsLike - nowTemp) >= 1 && (
+                    <span className="mt-1 block text-sm text-muted-foreground">
+                      Feels like {Math.round(feelsLike)}°
+                    </span>
+                  )}
+                </span>
+              </h1>
 
-              <p className="mt-4 max-w-[46ch] text-[14px] leading-relaxed text-muted-foreground">
+              <p className="mt-4 sm:mt-6 max-w-[42ch] text-base leading-relaxed text-foreground/85">
                 {buildSentence({ city, today, live, decision })}
               </p>
             </>
           ) : (
             <>
-              <div className="mt-3 text-[64px] font-medium leading-[0.85] tracking-[-0.04em] text-muted-foreground/35 sm:text-[76px]">
+              <h1 className="mt-5 text-[76px] font-semibold leading-[0.82] tracking-[-0.05em] text-muted-foreground/35 sm:text-[108px]">
                 —
-              </div>
-              <p className="mt-4 max-w-[46ch] text-[14px] leading-relaxed text-muted-foreground">
+              </h1>
+              <p className="mt-5 max-w-[42ch] text-base leading-relaxed text-muted-foreground">
                 The engine has not published {city} yet. The numbers arrive on the next six-hourly
-                cycle — nothing here is guessed.
+                cycle, so nothing here is guessed.
               </p>
             </>
           )}
 
-          {/* ---- Four small cards: the conditions you actually feel ---- */}
-          <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:gap-y-5 border-t border-border pt-4 sm:pt-5 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
             <MiniStat
               icon={Droplets}
               label="Humidity"
-              value={live?.current.humidity != null ? `${Math.round(live.current.humidity)}%` : '—'}
-              note={live?.current.humidity != null ? humidityNote(live.current.humidity) : 'Not observed'}
+              value={humidity}
+              decimals={0}
+              unit={humidity != null ? '%' : undefined}
+              note={humidity != null ? humidityNote(humidity) : 'Not observed'}
             />
             <MiniStat
               icon={CloudRain}
               label="Rain, next 24h"
-              value={today?.rainTotal != null ? `${today.rainTotal.toFixed(1)}` : '—'}
+              value={today?.rainTotal ?? null}
+              decimals={1}
               unit="mm"
               note={today?.rainTotal != null ? rainNote(today.rainTotal) : 'No forecast'}
             />
             <MiniStat
               icon={Wind}
               label="Wind"
-              value={today?.maxWind != null ? `${Math.round(today.maxWind)}` : '—'}
+              value={today?.maxWind ?? null}
+              decimals={0}
               unit="km/h"
               note={today?.maxWind != null ? windNote(today.maxWind) : 'No forecast'}
             />
             <MiniStat
               icon={ShieldCheck}
-              label="How sure"
-              value={certainty != null ? `${Math.round(certainty)}` : '—'}
+              label="Agreement / Confidence"
+              value={certainty}
+              decimals={0}
               unit={certainty != null ? '%' : undefined}
               note={certaintyNote(certainty)}
             />
           </div>
         </section>
 
-        {/* ---- Hourly strip and the ten-day row --------------------- */}
-        <section className="lg:col-span-7 space-y-5">
-          <Strip title="Next 24 hours">
-            {records.length > 0 ? (
-              <HourlyStrip hours={records} />
-            ) : (
-              <EmptyStrip label="No hourly series published for this station yet" />
-            )}
+        {/* ---- The map is the evidence, so it leads the right column -- */}
+        <section className="lg:col-span-7">
+          <Strip
+            title="Where the weather is worst"
+            action={
+              <button
+                type="button"
+                onClick={() => onNavigate('rpi')}
+                className="inline-flex min-h-[44px] pointer-fine:min-h-[28px] items-center gap-1 px-1 text-xs font-medium text-action hover:text-action-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-md touch-manipulation cursor-pointer"
+              >
+                <span>Risk map</span>
+                <ArrowRight size={13} />
+              </button>
+            }
+          >
+            <WeatherMap selectedCity={city} onSelectCity={onSelectCity} />
           </Strip>
 
-          <Strip title="The next three days">
-            {days.length > 0 ? (
-              <div className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border bg-border">
-                {days.map((d) => (
-                  <div key={d.key} className="bg-card px-3 py-3.5 text-center">
-                    <div className="text-[11.5px] text-muted-foreground">{d.weekday}</div>
-                    <div className="text-[11px] text-muted-foreground/80">
-                      {d.dayNumber} {d.month}
-                    </div>
-                    <div className="my-2 flex justify-center">
-                      <WeatherGlyph condition={d.icon} />
-                    </div>
-                    <div className="text-[17px] font-medium tabular-nums text-foreground">
-                      {d.high != null ? `${Math.round(d.high)}°` : '—'}
-                    </div>
-                    <div className="text-[12px] tabular-nums text-muted-foreground">
-                      {d.low != null ? `${Math.round(d.low)}°` : '—'}
-                    </div>
-                    {d.rainTotal != null && d.rainTotal >= 0.1 && (
-                      <div className="mt-1 text-[11px] tabular-nums text-data-rain">
-                        {d.rainTotal.toFixed(1)} mm
+          {/* Stack strips vertically at full column width so 7 hourly slots never squeeze */}
+          <div className="mt-6 space-y-6">
+            <Strip
+              title="Next 24 hours"
+              action={
+                <button
+                  type="button"
+                  onClick={() => onNavigate('forecast')}
+                  className="inline-flex min-h-[44px] pointer-fine:min-h-[28px] items-center gap-1 px-1 text-xs font-medium text-action hover:text-action-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-md touch-manipulation cursor-pointer"
+                >
+                  <span>72h curve</span>
+                  <ArrowRight size={13} />
+                </button>
+              }
+            >
+              {isInitialLoading && records.length === 0 ? (
+                <LoadingState label="Loading 24-hour steps" rows={2} />
+              ) : records.length > 0 ? (
+                <HourlyStrip hours={records} />
+              ) : (
+                <EmptyStrip label="No hourly series published for this station yet" />
+              )}
+            </Strip>
+
+            <Strip title="The next three days">
+              {isInitialLoading && days.length === 0 ? (
+                <LoadingState label="Loading 3-day outlook" rows={2} />
+              ) : days.length > 0 ? (
+                <div className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border bg-border">
+                  {days.map((d) => (
+                    <div key={d.key} className="bg-card px-3 py-3.5 sm:py-4 text-center">
+                      <div className="text-sm text-muted-foreground">{d.weekday}</div>
+                      <div className="text-xs text-muted-foreground/80">
+                        {d.dayNumber} {d.month}
                       </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyStrip label="No daily forecast published for this station yet" />
-            )}
-          </Strip>
-
-          <Strip title="Where the weather is worst">
-            <div className="overflow-hidden rounded-lg border border-border">
-              <WeatherMap selectedCity={city} onSelectCity={onSelectCity} />
-            </div>
-          </Strip>
+                      <div className="my-2 flex justify-center">
+                        <WeatherGlyph condition={d.icon} />
+                      </div>
+                      <div className="text-xl font-semibold tabular-nums text-foreground">
+                        {d.high != null ? `${Math.round(d.high)}°` : '—'}
+                      </div>
+                      <div className="text-sm tabular-nums text-muted-foreground">
+                        {d.low != null ? `${Math.round(d.low)}°` : '—'}
+                      </div>
+                      {d.rainTotal != null && d.rainTotal >= 0.1 && (
+                        <div className="mt-1 text-xs tabular-nums text-data-rain">{d.rainTotal.toFixed(1)} mm</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyStrip label="No daily forecast published for this station yet" />
+              )}
+            </Strip>
+          </div>
         </section>
-      </div>
+      </section>
 
       {/* ---- The working -------------------------------------------- */}
       <More label="How this was worked out">
         <div className="space-y-5">
-          <p className="max-w-[68ch] text-[13.5px] leading-relaxed text-muted-foreground">
-            The numbers above are a weighted blend of six independent forecast models — two numerical
-            weather prediction runs from NCMRWF and four from international centres. The weight each
-            model earns is recalculated every cycle against what actually happened, so a model that has
-            been wrong about {city} lately counts for less here than it did last week.
+          <p className="max-w-[68ch] text-base leading-relaxed text-foreground/80">
+            The numbers above come from six independent forecast models. Two run from India&rsquo;s
+            weather ministry. Four run from international centres.
+          </p>
+          <p className="max-w-[68ch] text-base leading-relaxed text-foreground/80 mt-3">
+            Each model&rsquo;s weight is recalculated every cycle. A model that has been wrong about
+            {city} lately counts for less here than it did last week.
           </p>
           <RegionSelector selectedCity={city} onSelectCity={onSelectCity} />
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
@@ -233,7 +282,7 @@ export function OverviewPage({
             <DataHealthPanel />
             <ModelComparison selectedCity={city} />
           </div>
-          <ForecastTimeline selectedCity={city} />
+          <ForecastTimeline selectedCity={city} phoneCompact />
         </div>
       </More>
     </div>
@@ -242,34 +291,34 @@ export function OverviewPage({
 
 /* ------------------------------------------------------------------ */
 
-function Strip({ title, children }: { title: string; children: React.ReactNode }) {
+function Strip({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <section>
-      <h2 className="mb-2.5 text-[12.5px] font-medium text-muted-foreground">{title}</h2>
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
+        {action}
+      </div>
       {children}
     </section>
   );
 }
 
-/**
- * The next hours, starting from the current one. The forecast runs midnight
- * to midnight, so anchoring the strip to the first row would open it at 00:00
- * — six hours of weather that has already happened. The strip is cut from the
- * full 72-hour series, not from today's block, so it crosses midnight instead
- * of ending early. Seven slots at three-hour spacing fills the row exactly.
- */
 function HourlyStrip({ hours }: { hours: ForecastRecord[] }) {
   const slots = useMemo(() => {
-    // The API groups rows by lead day, so the series has to be sorted by clock
-    // time before it can be cut — otherwise the strip walks 00:00→23:00 of one
-    // day and stops, instead of crossing midnight into the next.
     const sorted = [...hours].sort((a, b) => a.datetime.localeCompare(b.datetime));
     const now = new Date();
     const nowKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
       now.getDate(),
     ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:00`;
 
-    // First slot at or after the current hour.
     let start = sorted.findIndex((h) => h.datetime.slice(0, 13) >= nowKey.slice(0, 13));
     if (start < 0) start = 0;
 
@@ -283,35 +332,38 @@ function HourlyStrip({ hours }: { hours: ForecastRecord[] }) {
   }
 
   return (
-    <div
-      className="grid gap-px overflow-hidden rounded-lg border border-border bg-border"
-      style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }}
-    >
-      {slots.map((h, i) => {
-        const label = h.datetime.split(' ')[1]?.slice(0, 5) ?? '--:--';
-        const rain = h.blend_rainfall ?? 0;
-        return (
-          <div key={h.datetime} className="bg-card px-2 py-3 text-center">
-            <div className="text-[11.5px] text-muted-foreground">{i === 0 ? 'Now' : label}</div>
-            <div className="my-1.5 flex justify-center">
-              <WeatherGlyph condition={conditionFor(rain, h.blend_temperature ?? 0)} />
+    <div className="overflow-x-auto rounded-lg border border-border bg-border [scrollbar-width:none] touch-pan-x">
+      <div
+        className="grid gap-px min-w-[448px] sm:min-w-0"
+        style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }}
+      >
+        {slots.map((h, i) => {
+          const label = h.datetime.split(' ')[1]?.slice(0, 5) ?? '--:--';
+          const temp = h.blend_temperature;
+          const rain = h.blend_rainfall;
+          return (
+            <div key={h.datetime} className="bg-card px-2 py-3 text-center">
+              <div className="text-xs text-muted-foreground">{i === 0 ? 'Now' : label}</div>
+              <div className="my-1.5 flex justify-center">
+                <WeatherGlyph condition={conditionFor(rain ?? 0, temp ?? 25)} />
+              </div>
+              <div className="text-lg font-semibold tabular-nums text-foreground">
+                {temp != null ? `${Math.round(temp)}°` : '—'}
+              </div>
+              <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                {rain != null && rain >= 0.1 ? `${rain.toFixed(1)}mm` : '—'}
+              </div>
             </div>
-            <div className="text-[15px] font-medium tabular-nums text-foreground">
-              {Math.round(h.blend_temperature ?? 0)}°
-            </div>
-            <div className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
-              {rain >= 0.1 ? `${rain.toFixed(1)}mm` : '—'}
-            </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }
 
 function EmptyStrip({ label }: { label: string }) {
   return (
-    <div className="rounded-lg border border-border bg-card px-4 py-6 text-center text-[13px] text-muted-foreground">
+    <div className="rounded-lg border border-border bg-card px-4 py-6 text-center text-xs text-muted-foreground">
       {label}
     </div>
   );
@@ -321,34 +373,37 @@ function MiniStat({
   icon: Icon,
   label,
   value,
+  decimals,
   unit,
   note,
 }: {
   icon: (props: { size?: number; className?: string }) => React.ReactNode;
   label: string;
-  value: string;
+  value: number | null | undefined;
+  decimals: number;
   unit?: string;
   note: string;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card px-3 py-3">
-      <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
-        <Icon size={12} className="shrink-0" />
+    <div>
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Icon size={13} className="shrink-0" />
         <span className="truncate">{label}</span>
       </div>
-      <div className="mt-1.5 flex items-baseline gap-1">
-        <span className="text-[22px] font-medium leading-none tabular-nums text-foreground">
-          {value}
-        </span>
-        {unit && <span className="text-[11.5px] text-muted-foreground">{unit}</span>}
+      <div className="mt-2">
+        <DeltaNumber
+          value={value}
+          decimals={decimals}
+          unit={unit}
+          showDelta={false}
+          valueClassName="text-2xl sm:text-3xl font-semibold leading-none tracking-[-0.03em] text-foreground"
+        />
       </div>
-      <p className="mt-1.5 text-[11.5px] leading-snug text-muted-foreground">{note}</p>
+      <p className="mt-1.5 text-xs leading-snug text-muted-foreground">{note}</p>
     </div>
   );
 }
 
-/** The weather glyph is a plain vector, not a bitmap — it scales and recolours
-    with the theme, and it costs nothing to render forty of them. */
 function WeatherGlyph({ condition }: { condition: 'clear' | 'cloud' | 'rain' | 'storm' }) {
   if (condition === 'clear') {
     return <SunGlyph size={22} className="text-data-temp-mid" />;
@@ -377,8 +432,6 @@ function buildDays(records: ForecastRecord[]): Day[] {
 
   const out: Day[] = [];
   for (const [date, hours] of byDay) {
-    // Only real values feed the aggregates — a day the blend didn't publish
-    // stays null instead of masquerading as 0°.
     const temps = hours.map((h) => h.blend_temperature).filter((t): t is number => t != null);
     const rains = hours.map((h) => h.blend_rainfall).filter((r): r is number => r != null);
     const winds = hours.map((h) => h.blend_wind_speed).filter((w): w is number => w != null);
@@ -394,8 +447,6 @@ function buildDays(records: ForecastRecord[]): Day[] {
       low: temps.length ? Math.min(...temps) : null,
       rainTotal: totalRain != null ? Math.round(totalRain * 10) / 10 : null,
       maxWind: winds.length ? Math.max(...winds) : null,
-      avgHumidity: 0,
-      condition: '',
       icon: conditionFor(totalRain ?? 0, temps.length ? Math.max(...temps) : 0),
       hours: hours.sort((a, b) => a.datetime.localeCompare(b.datetime)),
     });
@@ -410,10 +461,6 @@ function conditionFor(rain: number, temp: number): 'clear' | 'cloud' | 'rain' | 
   return temp >= 32 ? 'clear' : 'cloud';
 }
 
-/**
- * The one sentence under the number. Every clause is derived from a value
- * that is on screen — no clause means no sentence.
- */
 function buildSentence({
   city,
   today,
@@ -448,7 +495,7 @@ function buildSentence({
   }
 
   if (clauses.length === 0) {
-    return `Nothing in ${city} needs planning around today — it is a quiet day.`;
+    return `Nothing in ${city} needs planning around today: it is a quiet day.`;
   }
 
   const action = clauses.join(', ');
@@ -457,8 +504,8 @@ function buildSentence({
     agree === 'STRONG_AGREEMENT'
       ? ' The models agree closely on this.'
       : agree === 'MIXED_SPLIT'
-        ? ' The models split on the details, so treat the last few degrees as approximate.'
-        : '';
+      ? ' The models split on the details. Treat the last few degrees as approximate.'
+      : '';
 
   const humidity = live?.current.humidity;
   const feel = humidity != null && humidity >= 75 ? ' Humid air makes it feel heavier than it is.' : '';

@@ -4,7 +4,7 @@ set -e
 echo "→ Installing Python deps..."
 pip install -r requirements.txt -q
 
-echo "→ Starting API on http://localhost:5000 ..."
+echo "→ Starting API on http://localhost:5001 ..."
 python app.py &
 API_PID=$!
 

@@ -2,10 +2,10 @@
 
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { SERIES, DATA } from '@/lib/palette';
+import { SERIES, DATA, BORDER as PALETTE_BORDER, SURFACE as PALETTE_SURFACE } from '@/lib/palette';
 
 export const marketVarsClassName =
-  `[--spectrum-chart-up:${DATA.ok}] [--spectrum-chart-down:${DATA.hazard}] [--spectrum-chart-surface:#fff]`;
+  `[--spectrum-chart-up:${DATA.ok}] [--spectrum-chart-down:${DATA.hazard}] [--spectrum-chart-surface:${PALETTE_SURFACE.card}]`;
 
 export const UP = 'var(--spectrum-chart-up)';
 export const DOWN = 'var(--spectrum-chart-down)';
@@ -593,7 +593,7 @@ export function changeColor(change: number, cap = 4) {
 }
 
 export const seriesVarsClassName =
-  `[--spectrum-series-1:${SERIES.ECMWF}] [--spectrum-series-2:${SERIES.ICON}] [--spectrum-series-3:${SERIES.GFS}] [--spectrum-series-4:${SERIES.GEM}] [--spectrum-series-5:${DATA.rain}] [--spectrum-series-6:${DATA.watch}] [--spectrum-track:#f0f0f3] [--spectrum-chart-surface:#fff] [--spectrum-chart-up:${DATA.ok}] [--spectrum-chart-down:${DATA.hazard}]`;
+  `[--spectrum-series-1:${SERIES.ECMWF}] [--spectrum-series-2:${SERIES.ICON}] [--spectrum-series-3:${SERIES.GFS}] [--spectrum-series-4:${SERIES.GEM}] [--spectrum-series-5:${DATA.rain}] [--spectrum-series-6:${DATA.watch}] [--spectrum-track:${PALETTE_BORDER.hairline}] [--spectrum-chart-surface:${PALETTE_SURFACE.card}] [--spectrum-chart-up:${DATA.ok}] [--spectrum-chart-down:${DATA.hazard}]`;
 
 export const SERIES_COLORS = [
   'var(--spectrum-series-1)',
@@ -937,7 +937,7 @@ export function ChartState({
   empty?: { title?: string; description?: string; action?: React.ReactNode };
   error?: { title?: string; description?: string; retryLabel?: string };
   onRetry?: () => void;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   if (status === 'loading') {
   return (

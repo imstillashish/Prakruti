@@ -39,6 +39,7 @@ opencode.json
 superpowers/
 # Internal design document
 DESIGN.md
+PRODUCT.md
 # Internal design lab — a local `next dev` route that must never ship
 frontend/src/app/palette-prototype/
 # Per-tool AI-assistant instruction files (shared rule lives in AGENTS.md)
@@ -166,6 +167,24 @@ data/byom/
 
 # Brainstorming companion artifacts (never tracked)
 .superpowers/
+
+# Per-tool agent state and design-lab scratch (never tracked)
+.kimi/
+.kimi-code/
+.taste-skill/
+
+# Design reference mockups from the redesign passes (never tracked)
+7dd41b381e19ca29a0c656498bf9d4e1.png
+original-1ec1bb0d84379c982e0d3f6728652796.png
+
+# Local review captures — the tracked screenshots/*.png at the repo root are
+# the published set; these folders are working captures from design passes.
+screenshots/00_welcome_steps/
+screenshots/01_modals_and_drawers/
+screenshots/scrolled/
+screenshots/v2/
+screenshots/v3/
+screenshots/presentation/
 
 # Presentation and workflow diagrams (never tracked)
 workflows.mmd

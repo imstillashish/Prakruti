@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useCallback } from "react";
 import type { AnimatedIconHandle, AnimatedIconProps } from "./types";
 import { motion, useAnimate } from "motion/react";
+import { ACCENT, DATA } from "@/lib/palette";
 
 const TrophyIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
   (
@@ -106,7 +107,7 @@ const TrophyIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
             width="2"
             height="2"
             rx="0.5"
-            fill="#FFD700"
+            fill={DATA.tempCool}
             stroke="none"
             opacity={0}
             style={{ transformOrigin: "center" }}
@@ -118,7 +119,7 @@ const TrophyIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
             width="2"
             height="2"
             rx="0.5"
-            fill="#FF4500"
+            fill={DATA.tempMid}
             stroke="none"
             opacity={0}
             style={{ transformOrigin: "center" }}
@@ -130,7 +131,7 @@ const TrophyIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
             width="2"
             height="2"
             rx="0.5"
-            fill="#00BFFF"
+            fill={ACCENT.base}
             stroke="none"
             opacity={0}
             style={{ transformOrigin: "center" }}
@@ -142,7 +143,7 @@ const TrophyIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
             width="2"
             height="2"
             rx="0.5"
-            fill="#32CD32"
+            fill={DATA.ok}
             stroke="none"
             opacity={0}
             style={{ transformOrigin: "center" }}

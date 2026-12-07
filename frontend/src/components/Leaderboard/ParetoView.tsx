@@ -1,9 +1,10 @@
 'use client';
 import { useState } from 'react';
 import type { ParetoPoint } from '@/lib/api';
-import { SERIES } from '@/lib/palette';
+import { ACCENT, METHOD_COLOR, SERIES, SURFACE } from '@/lib/palette';
 import type { ModelName } from '@/lib/palette';
 import { ModelEmblem } from '@/components/common/ModelEmblem';
+import { DeltaNumber } from '@/components/ui/delta-number';
 
 interface ParetoViewProps {
   points: ParetoPoint[];
@@ -151,7 +152,7 @@ export function ParetoView({ points, threshold, unit }: ParetoViewProps) {
                         cy={cy}
                         r={9}
                         fill="none"
-                        stroke="#0d74ce"
+                        stroke={ACCENT.base}
                         strokeWidth={2}
                       />
                     )}
@@ -162,7 +163,7 @@ export function ParetoView({ points, threshold, unit }: ParetoViewProps) {
                       cy={cy}
                       r={isFrontier ? 6 : 5}
                       data-frontier={pt.frontier === 1 ? '1' : '0'}
-                      fill={isFrontier ? 'currentColor' : 'var(--color-card, #ffffff)'}
+                      fill={isFrontier ? 'currentColor' : SURFACE.card}
                       stroke="currentColor"
                       strokeWidth={2}
                       className="text-foreground transition-all hover:scale-125"
@@ -220,84 +221,96 @@ export function ParetoView({ points, threshold, unit }: ParetoViewProps) {
 
         {/* Right: Optimal Models List & Disclosures */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-lg border border-border bg-card p-4 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+          <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-2">
               <h3 className="font-mono text-xs font-semibold tracking-[0.01em] text-foreground">
                 Pareto Frontier Models ({frontierPoints.length})
               </h3>
-              <span className="text-[12px] font-mono text-muted-foreground">
+              <span className="text-[12px] text-muted-foreground">
                 No method beats them on both axes
               </span>
             </div>
 
-            <div className="space-y-2">
+            <div className="divide-y divide-border border-b border-border">
               {frontierPoints.map((pt) => {
                 const mKey = pt.method.toUpperCase();
                 const seriesColor =
                   SERIES[mKey as ModelName] ||
-                  (pt.tier === 'blend' ? '#0d74ce' : '#64748b');
+                  (pt.tier === 'blend' ? METHOD_COLOR.blend : METHOD_COLOR.baseline);
                 const isSelected = selectedMethod === pt.method;
 
                 return (
-                  <div
+                  <button
                     key={pt.method}
+                    type="button"
                     data-pareto-optimal="1"
                     onClick={() => setSelectedMethod(pt.method)}
-                    className={`rounded-md border p-3 cursor-pointer transition-all ${
+                    className={`w-full py-3 px-2 text-left transition-colors cursor-pointer touch-manipulation ${
                       isSelected
-                        ? 'border-primary ring-1 ring-primary bg-primary/[0.04]'
-                        : 'border-border bg-muted/20 hover:bg-muted/40'
+                        ? 'bg-action-soft/45'
+                        : 'hover:bg-muted/40'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <ModelEmblem method={pt.method} size={16} />
                         <span
                           className="w-3 h-1.5 rounded-xs border border-border/60 shadow-2xs shrink-0"
                           style={{ backgroundColor: seriesColor }}
                         />
-                        <span className="font-medium text-sm text-foreground">
+                        <span className="font-medium text-sm text-foreground truncate">
                           {METHOD_LABELS[pt.method] || pt.method}
                         </span>
                         {pt.tier === 'blend' && (
-                          <span className="text-[11.5px] font-mono font-semibold uppercase px-1.5 py-0.5 rounded-xs bg-primary/10 text-primary border border-primary/20">
+                          <span className="text-[11.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs bg-action-soft text-action-hover border border-action/20 shrink-0">
                             ours
                           </span>
                         )}
                       </div>
-                      <span className="text-[11.5px] font-mono px-1.5 py-0.5 rounded-xs bg-success/10 text-data-ok-text border border-success/20">
+                      <span className="text-[11.5px] font-mono px-1.5 py-0.5 rounded-xs bg-success/10 text-data-ok-text border border-success/20 shrink-0">
                         Frontier
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-border/40 font-mono text-xs">
+                    <div className="grid grid-cols-2 gap-2 mt-2 font-mono text-xs">
                       <div>
-                        <span className="text-muted-foreground text-[11.5px] block">MAE (lower better)</span>
-                        <span className="font-semibold text-foreground">
-                          {pt.mae.toFixed(2)} {unit}
-                        </span>
+                        <span className="text-muted-foreground font-sans text-[12px] block">MAE (lower better)</span>
+                        <DeltaNumber
+                          value={pt.mae}
+                          decimals={2}
+                          unit={` ${unit}`}
+                          goodDirection="down"
+                          showDelta={false}
+                          valueClassName="font-semibold text-foreground"
+                        />
                       </div>
                       <div>
-                        <span className="text-muted-foreground text-[11.5px] block">CSI (higher better)</span>
-                        <span className="font-semibold text-foreground">
-                          {pt.csi.toFixed(3)}
-                        </span>
+                        <span className="text-muted-foreground font-sans text-[12px] block">CSI (higher better)</span>
+                        <DeltaNumber
+                          value={pt.csi}
+                          decimals={3}
+                          goodDirection="up"
+                          showDelta={false}
+                          valueClassName="font-semibold text-foreground"
+                        />
                       </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs text-muted-foreground font-mono space-y-1">
-            <div className="font-semibold text-foreground/80">Pareto Dominance Principle:</div>
-            <div>
-              Method A dominates B if A has lower or equal MAE and higher or equal CSI, with strict improvement on at least one axis.
-            </div>
-            <div className="text-[12px] pt-1 border-t border-border/40">
-              Evaluated over 6 operational methods. Persistence is excluded because it does not evaluate categorical extremes.
-            </div>
+          <div className="bulletin-rule pt-3 text-xs text-muted-foreground space-y-1">
+            <div className="font-semibold text-foreground">Pareto Dominance Principle</div>
+            <p className="leading-relaxed">
+              Method A dominates B when A is at least as accurate. It must also catch extremes at least as
+              well. At least one of the two must be better.
+            </p>
+            <p className="text-[12px] pt-1">
+              Evaluated over 6 operational methods. Persistence is excluded because it does not evaluate
+              categorical extremes.
+            </p>
           </div>
         </div>
       </div>

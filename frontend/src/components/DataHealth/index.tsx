@@ -5,12 +5,13 @@ import type { IconComponent } from '@/components/icons';
 import { Panel } from '@/components/shell/Panel';
 import { Badge } from '@/components/ui/badge';
 import { getCycleState, type CycleState } from '@/lib/api';
+import { DATA } from '@/lib/palette';
 import { DataSource } from '@/types';
 
 const STATUS_CONFIG: Record<DataSource['status'], { icon: IconComponent; color: string; label: string; badge: 'default' | 'warning' | 'destructive' }> = {
-  healthy: { icon: CheckCircle, color: '#16a34a', label: 'Nominal', badge: 'default' },
-  delayed: { icon: AlertTriangle, color: '#ab6400', label: 'Delayed', badge: 'warning' },
-  unavailable: { icon: X, color: '#b42318', label: 'Offline', badge: 'destructive' },
+  healthy: { icon: CheckCircle, color: DATA.ok, label: 'Nominal', badge: 'default' },
+  delayed: { icon: AlertTriangle, color: DATA.watch, label: 'Delayed', badge: 'warning' },
+  unavailable: { icon: X, color: DATA.hazard, label: 'Offline', badge: 'destructive' },
 };
 
 export function DataHealthPanel({ collapsibleOnPhone, collapsibleOnTablet }: { collapsibleOnPhone?: boolean; collapsibleOnTablet?: boolean }) {
@@ -55,7 +56,7 @@ export function DataHealthPanel({ collapsibleOnPhone, collapsibleOnTablet }: { c
       }
     >
 
-      <div className="space-y-1.5 font-mono">
+      <div className="divide-y divide-border border-y border-border">
         {sources.map((s) => {
           const cfg = STATUS_CONFIG[s.status];
           const Icon = cfg.icon;
@@ -63,20 +64,20 @@ export function DataHealthPanel({ collapsibleOnPhone, collapsibleOnTablet }: { c
           return (
             <div
               key={s.id}
-              className="flex items-center justify-between p-2.5 rounded-md bg-card border border-border hover:bg-secondary transition-colors"
+              className="flex items-center justify-between py-2.5 px-1 hover:bg-secondary/40 transition-colors"
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <Icon size={14} style={{ color: cfg.color, flexShrink: 0 }} />
-                <span className="text-xs font-bold text-foreground">{s.name}</span>
+                <span className="text-xs font-mono font-bold text-foreground">{s.name}</span>
                 <Badge variant={cfg.badge}>{cfg.label}</Badge>
               </div>
 
-              <div className="text-right">
+              <div className="text-right font-mono">
                 <div className="text-xs font-semibold text-foreground">
                   {s.latencyMs > 0 ? `${s.latencyMs.toLocaleString()} rows` : '—'}
                 </div>
-                <div className="text-[11.5px] text-muted-foreground flex items-center gap-1 justify-end">
-                  <Clock size={10} />
+                <div className="text-[12px] text-muted-foreground flex items-center gap-1 justify-end font-sans">
+                  <Clock size={11} />
                   <span>{s.lastUpdated}</span>
                 </div>
               </div>
@@ -85,13 +86,9 @@ export function DataHealthPanel({ collapsibleOnPhone, collapsibleOnTablet }: { c
         })}
       </div>
 
-      <div
-        className="mt-3.5 p-3 rounded-md bg-card border border-border text-xs font-mono text-muted-foreground"
-      >
-        <div className="flex items-center justify-between text-[12px]">
-          <span>Cycle ID</span>
-          <span className="text-data-ok-text font-bold">{cycle?.cycle_id ?? '—'}</span>
-        </div>
+      <div className="mt-3.5 pt-1 flex items-center justify-between text-xs text-muted-foreground">
+        <span>Cycle ID</span>
+        <span className="font-mono text-data-ok-text font-bold">{cycle?.cycle_id ?? '—'}</span>
       </div>
     </Panel>
   );

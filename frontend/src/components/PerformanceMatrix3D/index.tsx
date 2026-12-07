@@ -2,7 +2,7 @@
 
 import { useRef, useState, useMemo, useCallback } from 'react';
 import { Canvas, useFrame, ThreeEvent } from '@react-three/fiber';
-import { OrbitControls, Text, Html, Environment, Float } from '@react-three/drei';
+import { OrbitControls, Text, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import {
   ALL_MATRICES,
@@ -13,27 +13,16 @@ import {
   PerformanceMatrixData,
 } from '@/data/performanceMatrixData';
 import { Panel } from '@/components/shell/Panel';
-import { Droplet, Thermometer, Wind, RotateCcw, type IconComponent } from '@/components/icons';
+import { AnimatedTabs } from '@/components/ui/animated-tabs';
+import { Droplet, Thermometer, Wind, RotateCcw } from '@/components/icons';
+import { BORDER, DATA, INK } from '@/lib/palette';
 
 /* ──────────────────── Color helpers ──────────────────── */
 
-function lerpColor(a: string, b: string, t: number): string {
-  const parse = (hex: string) => {
-    const n = parseInt(hex.replace('#', ''), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  };
-  const [ar, ag, ab] = parse(a);
-  const [br, bg, bb] = parse(b);
-  const r = Math.round(ar + (br - ar) * t);
-  const g = Math.round(ag + (bg - ag) * t);
-  const bv = Math.round(ab + (bb - ab) * t);
-  return `rgb(${r},${g},${bv})`;
-}
-
 function getBarColor(skill: number): string {
-  if (skill > 0.7) return '#16a34a'; // OK signal
-  if (skill > 0.4) return '#ab6400'; // amber = watch
-  return '#b42318'; // hazard = poor
+  if (skill > 0.7) return DATA.ok;
+  if (skill > 0.4) return DATA.watch;
+  return DATA.hazard;
 }
 
 /* ──────────────────── Individual 3D Bar ──────────────────── */
@@ -53,7 +42,7 @@ function PerformanceBar({ cell, maxRmse, spacing, onHover, isHovered, colorMode 
   const targetHeight = (cell.rmse / maxRmse) * 4; // max height = 4 units
 
   const baseColor = colorMode === 'model'
-    ? MODEL_COLORS[cell.model] || '#171717'
+    ? MODEL_COLORS[cell.model] || INK.primary
     : getBarColor(cell.skillScore);
 
   useFrame((_state, delta) => {
@@ -117,7 +106,7 @@ function AxisLabels({ spacing, matrix, maxRmse }: GridProps) {
           key={`model-${i}`}
           position={[xStart + i * spacing, -0.3, ((LEAD_TIMES.length - 1) * spacing) / 2 + 1.2]}
           fontSize={0.22}
-          color="#60646c"
+          color={INK.secondary}
           anchorX="center"
           anchorY="middle"
           rotation={[-Math.PI / 2, 0, -Math.PI / 6]}
@@ -133,7 +122,7 @@ function AxisLabels({ spacing, matrix, maxRmse }: GridProps) {
           key={`lead-${i}`}
           position={[-((MODELS.length - 1) * spacing) / 2 - 1.2, -0.3, zStart + i * spacing]}
           fontSize={0.24}
-          color="#60646c"
+          color={INK.secondary}
           anchorX="center"
           anchorY="middle"
           rotation={[-Math.PI / 2, 0, 0]}
@@ -150,7 +139,7 @@ function AxisLabels({ spacing, matrix, maxRmse }: GridProps) {
             <Text
               position={[-((MODELS.length - 1) * spacing) / 2 - 1.5, tick, 0]}
               fontSize={0.2}
-              color="#94a3b8"
+              color={INK.muted}
               anchorX="right"
               anchorY="middle"
             >
@@ -160,7 +149,7 @@ function AxisLabels({ spacing, matrix, maxRmse }: GridProps) {
             <mesh position={[0, tick, 0]}>
               <planeGeometry args={[(MODELS.length - 1) * spacing + 2, (LEAD_TIMES.length - 1) * spacing + 2]} />
               <meshBasicMaterial
-                color="#f0f0f3"
+                color={BORDER.hairline}
                 transparent
                 opacity={0.12}
                 side={THREE.DoubleSide}
@@ -174,7 +163,7 @@ function AxisLabels({ spacing, matrix, maxRmse }: GridProps) {
       <Text
         position={[0, -0.3, ((LEAD_TIMES.length - 1) * spacing) / 2 + 2.2]}
         fontSize={0.28}
-        color="#171717"
+        color={INK.primary}
         anchorX="center"
         fontWeight="bold"
         rotation={[-Math.PI / 2, 0, 0]}
@@ -184,7 +173,7 @@ function AxisLabels({ spacing, matrix, maxRmse }: GridProps) {
       <Text
         position={[-((MODELS.length - 1) * spacing) / 2 - 2.5, -0.3, 0]}
         fontSize={0.28}
-        color="#171717"
+        color={INK.primary}
         anchorX="center"
         fontWeight="bold"
         rotation={[-Math.PI / 2, 0, Math.PI / 2]}
@@ -194,11 +183,11 @@ function AxisLabels({ spacing, matrix, maxRmse }: GridProps) {
       <Text
         position={[-((MODELS.length - 1) * spacing) / 2 - 2.5, 2, -((LEAD_TIMES.length - 1) * spacing) / 2 - 0.5]}
         fontSize={0.24}
-        color="#171717"
+        color={INK.primary}
         anchorX="center"
         rotation={[0, Math.PI / 4, Math.PI / 2]}
       >
-        {`Average miss — RMSE (${matrix.unit}) ↑`}
+        {`Average miss: RMSE (${matrix.unit}) ↑`}
       </Text>
 
       {/* Base grid */}
@@ -206,8 +195,8 @@ function AxisLabels({ spacing, matrix, maxRmse }: GridProps) {
         args={[
           Math.max((MODELS.length - 1) * spacing, (LEAD_TIMES.length - 1) * spacing) + 2,
           10,
-          '#dcdee0',
-          '#f0f0f3',
+          BORDER.strong,
+          BORDER.hairline,
         ]}
         position={[0, -0.01, 0]}
       />
@@ -254,11 +243,11 @@ function FloatingTooltip({ cell, matrix }: { cell: PerformanceCell; matrix: Perf
           </div>
           <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Skill</span>
-            <span className="font-bold text-primary">{(cell.skillScore * 100).toFixed(0)}%</span>
+            <span className="font-bold text-action">{(cell.skillScore * 100).toFixed(0)}%</span>
           </div>
         </div>
         <div className="mt-1.5 pt-1.5 border-t border-border text-[11.5px] text-muted-foreground leading-snug max-w-[170px] whitespace-normal">
-          How far off this model is on average at this lead time — shorter bar is better.
+          How far off this model was on average at this lead time. A shorter bar is better.
         </div>
       </div>
     </Html>
@@ -287,7 +276,7 @@ function Scene({ matrix, colorMode, autoRotate }: SceneProps) {
       <ambientLight intensity={0.5} />
       <directionalLight position={[5, 8, 5]} intensity={1} castShadow />
       <directionalLight position={[-3, 6, -3]} intensity={0.3} />
-      <pointLight position={[0, 6, 0]} intensity={0.4} color="#60a5fa" />
+      <pointLight position={[0, 6, 0]} intensity={0.4} color={DATA.rainLight} />
 
       <OrbitControls
         autoRotate={autoRotate}
@@ -326,11 +315,16 @@ function Scene({ matrix, colorMode, autoRotate }: SceneProps) {
 type VariableKey = 'rainfall' | 'temperature' | 'wind';
 type ColorMode = 'model' | 'skill';
 
-const VARIABLE_CONFIG: Record<VariableKey, { label: string; icon: IconComponent }> = {
-  rainfall: { label: 'Rainfall', icon: Droplet },
-  temperature: { label: 'Temperature', icon: Thermometer },
-  wind: { label: 'Wind Speed', icon: Wind },
-};
+const VARIABLE_TABS: readonly { id: VariableKey; label: string; icon: React.ReactNode }[] = [
+  { id: 'rainfall', label: 'Rainfall', icon: <Droplet size={13} className="shrink-0" /> },
+  { id: 'temperature', label: 'Temperature', icon: <Thermometer size={13} className="shrink-0" /> },
+  { id: 'wind', label: 'Wind Speed', icon: <Wind size={13} className="shrink-0" /> },
+];
+
+const COLOR_MODE_TABS: readonly { id: ColorMode; label: string }[] = [
+  { id: 'model', label: 'By Model' },
+  { id: 'skill', label: 'By Skill' },
+];
 
 /* ──────────────────── Main Exported Component ──────────────────── */
 
@@ -355,66 +349,37 @@ export function PerformanceMatrix3D() {
   return (
     <Panel
       title="Accuracy at every lead time"
-      subtitle="Each model's accuracy at each day ahead — drag to rotate, scroll to zoom"
+      subtitle="Each model's accuracy at each day ahead. Drag to rotate, scroll to zoom"
       term="rmse"
       collapsibleOnPhone
       collapsibleOnTablet
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          {/* Variable selector */}
-          <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-secondary border border-border">
-            {(Object.keys(VARIABLE_CONFIG) as VariableKey[]).map((v) => {
-              const Icon = VARIABLE_CONFIG[v].icon;
-              return (
-                <button
-                  key={v}
-                  onClick={() => setVariable(v)}
-                  className={`inline-flex items-center gap-1.5 px-2 py-1 text-xs font-mono rounded-sm transition-colors duration-100 ${
-                    variable === v
-                      ? 'gradient-animated-ocean text-white font-bold shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  type="button"
-                >
-                  <Icon size={13} className="shrink-0" />
-                  <span>{VARIABLE_CONFIG[v].label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <AnimatedTabs
+            tabs={VARIABLE_TABS}
+            activeTab={variable}
+            onChange={setVariable}
+            layoutId="matrix3d-variable"
+            size="sm"
+            ariaLabel="3D matrix variable"
+          />
 
-          {/* Color mode toggle */}
-          <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-secondary border border-border">
-            <button
-              onClick={() => setColorMode('model')}
-              className={`px-2 py-1 text-xs font-mono rounded-sm transition-colors duration-100 ${
-                colorMode === 'model'
-                  ? 'bg-card text-foreground font-bold border border-border shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-              type="button"
-            >
-              By Model
-            </button>
-            <button
-              onClick={() => setColorMode('skill')}
-              className={`px-2 py-1 text-xs font-mono rounded-sm transition-colors duration-100 ${
-                colorMode === 'skill'
-                  ? 'bg-card text-foreground font-bold border border-border shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-              type="button"
-            >
-              By Skill
-            </button>
-          </div>
+          <AnimatedTabs
+            tabs={COLOR_MODE_TABS}
+            activeTab={colorMode}
+            onChange={setColorMode}
+            layoutId="matrix3d-colormode"
+            size="sm"
+            ariaLabel="3D matrix color mode"
+          />
 
           {/* Auto-rotate toggle */}
           <button
             onClick={() => setAutoRotate(!autoRotate)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono border rounded-md transition-colors duration-100 ${
+            aria-pressed={autoRotate}
+            className={`inline-flex items-center gap-1.5 min-h-[44px] pointer-fine:min-h-[32px] px-3 text-xs font-mono border rounded-md transition-colors duration-100 touch-manipulation ${
               autoRotate
-                ? 'bg-accent text-accent-foreground border-primary/30'
+                ? 'bg-action-soft text-action-hover border-action/30 font-semibold'
                 : 'bg-card text-muted-foreground border-border hover:text-foreground'
             }`}
             type="button"
@@ -439,15 +404,15 @@ export function PerformanceMatrix3D() {
       </div>
 
       {/* Legend + Best Model Summary */}
-      <div className="flex flex-wrap items-start justify-between gap-4 mt-4 font-mono">
+      <div className="flex flex-wrap items-start justify-between gap-4 mt-4">
         {/* Color legend */}
         <div className="flex flex-wrap items-center gap-3">
           {colorMode === 'model' ? (
             MODELS.map(m => (
               <div key={m} className="flex items-center gap-1.5">
                 <span
-                  className="w-2.5 h-2.5 rounded-xs shrink-0"
-                  style={{ background: MODEL_COLORS[m] }}
+                  className="w-3 h-1.5 rounded-xs border border-border/60 shadow-2xs shrink-0"
+                  style={{ backgroundColor: MODEL_COLORS[m] }}
                 />
                 <span className="text-xs text-muted-foreground">{m}</span>
               </div>
@@ -455,15 +420,15 @@ export function PerformanceMatrix3D() {
           ) : (
             <>
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-foreground" />
+                <span className="w-3 h-1.5 rounded-xs border border-border/60 shadow-2xs bg-success shrink-0" />
                 <span className="text-xs text-muted-foreground">High Skill ({'>'}70%)</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-warning" />
+                <span className="w-3 h-1.5 rounded-xs border border-border/60 shadow-2xs bg-warning shrink-0" />
                 <span className="text-xs text-muted-foreground">Medium (40–70%)</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-destructive" />
+                <span className="w-3 h-1.5 rounded-xs border border-border/60 shadow-2xs bg-destructive shrink-0" />
                 <span className="text-xs text-muted-foreground">Low ({'<'}40%)</span>
               </div>
             </>
@@ -471,8 +436,8 @@ export function PerformanceMatrix3D() {
         </div>
 
         {/* Best model at each lead time */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11.5px] font-bold text-muted-foreground tracking-[0.01em]">Lowest Error:</span>
+        <div className="flex flex-wrap items-center gap-1.5 font-mono">
+          <span className="text-[12px] font-semibold text-muted-foreground">Lowest Error:</span>
           {LEAD_TIMES.map(lt => (
             <span
               key={lt}
@@ -485,10 +450,10 @@ export function PerformanceMatrix3D() {
       </div>
 
       {/* Insight footer */}
-      <div className="mt-3 p-3 bg-accent border border-primary/30 font-mono text-xs text-accent-foreground leading-relaxed">
-        <span className="font-medium">The blend</span> carries the smallest average error at every lead
-        time for {matrix.variable.toLowerCase()} — and its error moves less from day to day than any
-        single model's.
+      <div className="mt-3 rounded-md bg-action-soft border border-action/20 p-3 text-xs text-action-hover leading-relaxed">
+        <span className="font-semibold">The blend</span> carries the smallest average error at every lead
+        time for {matrix.variable.toLowerCase()}, and its error moves less from day to day than any
+        single model&apos;s.
       </div>
     </Panel>
   );

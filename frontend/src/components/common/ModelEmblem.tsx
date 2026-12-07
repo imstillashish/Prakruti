@@ -1,4 +1,5 @@
 import React from 'react';
+import { ACCENT, DATA, INK, SERIES, SURFACE } from '@/lib/palette';
 
 interface ModelEmblemProps {
   method: string;
@@ -184,24 +185,24 @@ function ownGlyph(norm: MarkId): React.ReactNode {
     case 'weighted_blend':
       return (
         <svg viewBox="0 0 256 256" className="w-full h-full" fill="none">
-          <rect width="256" height="256" rx="57.6" fill="#ffffff" />
+          <rect width="256" height="256" rx="57.6" fill={SURFACE.card} />
           <g transform="translate(12.91 47.98) scale(0.681)" fill="none">
             <path
-              fill="#171717"
+              fill={INK.primary}
               fillRule="evenodd"
               d="M 92 132 C 92 96 119 72 152 72 C 185 72 212 96 212 132 C 212 156 198 172 180 180 C 190 196 192 214 186 234 L 118 234 C 112 214 114 196 124 180 C 106 172 92 156 92 132 Z M 165 124 a 13 13 0 1 0 0.01 0 Z"
             />
-            <path fill="#171717" d="M 206 120 L 246 136 L 206 154 Z" />
+            <path fill={INK.primary} d="M 206 120 L 246 136 L 206 154 Z" />
             <path
-              fill="#0d74ce"
+              fill={ACCENT.base}
               d="M 110 48 C 98 36 98 18 111 7 C 124 18 122 36 110 48 Z"
             />
             <path
-              fill="#0d74ce"
+              fill={ACCENT.base}
               d="M 147 42 C 135 30 135 12 148 1 C 161 12 159 30 147 42 Z"
             />
             <path
-              fill="#0d74ce"
+              fill={ACCENT.base}
               d="M 184 48 C 172 36 172 18 185 7 C 198 18 196 36 184 48 Z"
             />
           </g>
@@ -211,11 +212,11 @@ function ownGlyph(norm: MarkId): React.ReactNode {
     case 'equal_avg':
       return (
         <svg viewBox="0 0 32 32" className="w-full h-full" fill="none">
-          <rect width="32" height="32" rx="4" fill="#4f46e5" />
-          <path d="M 8 9 L 24 9" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+          <rect width="32" height="32" rx="4" fill={SERIES.ICON} />
+          <path d="M 8 9 L 24 9" stroke={INK.onPrimary} strokeWidth="2.5" strokeLinecap="round" />
           <path
             d="M 11 14 L 21 24 M 21 14 L 11 24"
-            stroke="#ffffff"
+            stroke={INK.onPrimary}
             strokeWidth="2.5"
             strokeLinecap="round"
           />
@@ -225,17 +226,17 @@ function ownGlyph(norm: MarkId): React.ReactNode {
     case 'persistence':
       return (
         <svg viewBox="0 0 32 32" className="w-full h-full" fill="none">
-          <rect width="32" height="32" rx="4" fill="#475569" />
+          <rect width="32" height="32" rx="4" fill={DATA.wind} />
           <path
             d="M 16 8 A 8 8 0 1 1 9.5 13.5"
-            stroke="#ffffff"
+            stroke={INK.onPrimary}
             strokeWidth="2.5"
             strokeLinecap="round"
           />
-          <path d="M 6 12 L 10 14 L 10 9" fill="#ffffff" />
+          <path d="M 6 12 L 10 14 L 10 9" fill={INK.onPrimary} />
           <path
             d="M 16 12 L 16 16 L 19 18"
-            stroke="#ffffff"
+            stroke={INK.onPrimary}
             strokeWidth="2"
             strokeLinecap="round"
           />
@@ -245,8 +246,8 @@ function ownGlyph(norm: MarkId): React.ReactNode {
     default:
       return (
         <svg viewBox="0 0 32 32" className="w-full h-full" fill="none">
-          <rect width="32" height="32" rx="4" fill="#94a3b8" />
-          <circle cx="16" cy="16" r="6" fill="#ffffff" />
+          <rect width="32" height="32" rx="4" fill={INK.subtle} />
+          <circle cx="16" cy="16" r="6" fill={INK.onPrimary} />
         </svg>
       );
   }

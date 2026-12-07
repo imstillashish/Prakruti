@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { Flame, CheckCircle2, Send, Info, CloudRain, Wind, Building, Truck } from '@/components/icons';
-import { Button } from '@/components/ui/button';
 import { ShaderButton } from '@/components/ui/ShaderButton';
 import { Badge } from '@/components/ui/badge';
+import { AnimatedTabs } from '@/components/ui/animated-tabs';
 import { SectionBanner } from '@/components/shell/SectionBanner';
 import { ResourceAction, RpiData } from '@/types';
 
@@ -91,22 +91,14 @@ export function ResourceRecommendation({ rpiData }: ResourceRecommendationProps)
           </>
         }
         chip={
-          <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-md bg-secondary border border-border">
-            {CATEGORY_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-2.5 py-1 rounded-sm text-xs transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-card text-foreground font-semibold shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <AnimatedTabs
+            tabs={CATEGORY_TABS}
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            layoutId="resource-rec-category"
+            size="sm"
+            ariaLabel="Resource protocol category"
+          />
         }
       />
 
@@ -140,7 +132,7 @@ export function ResourceRecommendation({ rpiData }: ResourceRecommendationProps)
                 type="button"
                 aria-expanded={open}
                 onClick={() => setOpenId(open ? null : rec.id)}
-                className="flex w-full items-center gap-2.5 px-5 py-3 text-left transition-colors duration-150 hover:bg-secondary/50"
+                className="flex min-h-[44px] w-full items-center gap-2.5 px-5 py-3 text-left transition-colors duration-150 hover:bg-secondary/50 touch-manipulation"
               >
                 <Truck size={14} className={`shrink-0 ${statusIconClass(rec, dispatched)}`} />
                 <span className="shrink-0">{getCategoryIcon(rec.category)}</span>
@@ -149,10 +141,10 @@ export function ResourceRecommendation({ rpiData }: ResourceRecommendationProps)
                     {rec.title}
                   </span>
                 </span>
-                <span className="hidden lg:block shrink-0 font-mono text-[11.5px] tabular-nums text-muted-foreground">
+                <span className="hidden lg:block shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">
                   {rec.actionCode} · {rec.department}
                 </span>
-                <Badge variant={priorityVariant(rec.priority)}>{rec.priority.toUpperCase()}</Badge>
+                <Badge variant={priorityVariant(rec.priority)}>{rec.priority}</Badge>
               </button>
 
               {open && (
@@ -165,7 +157,7 @@ export function ResourceRecommendation({ rpiData }: ResourceRecommendationProps)
                       type="button"
                       variant="amber"
                       onClick={() => handleDispatch(rec.id)}
-                      className="h-8 px-3 text-xs"
+                      className="min-h-[44px] lg:min-h-[36px] px-3 text-xs touch-manipulation"
                     >
                       {dispatched ? (
                         <>

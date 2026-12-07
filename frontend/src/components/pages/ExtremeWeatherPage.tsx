@@ -3,10 +3,10 @@ import { useState, useEffect, useMemo } from 'react';
 import { ExtremeWeatherPanel } from '@/components/ExtremeWeather';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { Panel } from '@/components/shell/Panel';
-import { Answer } from '@/components/plain/Plain';
 import { Badge } from '@/components/ui/badge';
+import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 import { WeatherMap } from '@/components/WeatherMap';
-import { MapPin, RotateCcw, CheckCircle2, ChevronDown, AlertTriangle } from '@/components/icons';
+import { MapPin, RotateCcw, CheckCircle2, AlertTriangle } from '@/components/icons';
 import { getAlertsData, getAlertState } from '@/lib/api';
 import type { Alert } from '@/types';
 
@@ -59,19 +59,27 @@ export function ExtremeWeatherPage() {
     });
   }, [alerts, severityFilter, selectedState]);
 
+  const stateOptions: ComboboxOption[] = useMemo(
+    () => [
+      { value: 'all', label: `All States (${alerts.length})` },
+      ...uniqueStates.map(([st, count]) => ({ value: st, label: st, hint: `${count}` })),
+    ],
+    [alerts.length, uniqueStates]
+  );
+
   return (
     <div className="space-y-8">
       <PageHeader
         icon={AlertTriangle}
         title="Alerts"
         answer="Two colours, one meaning: red means act now, orange means be ready."
-        sub="Bulletins are issued only where the blend crosses a published hazard threshold — a quiet district is a real all-clear, not missing data."
+        sub="Bulletins are issued only where the blend crosses a published hazard threshold. A quiet district is a real all-clear, not missing data."
       />
 
 
       {/* The advisory card is short and the registry is long, so both live in
           the left column. The map sits beside them and sticks while the list
-          scrolls — otherwise the left column ended in dead space. */}
+          scrolls, otherwise the left column ended in dead space. */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <div className="space-y-6 min-w-0">
           <ExtremeWeatherPanel />
@@ -82,7 +90,7 @@ export function ExtremeWeatherPage() {
         subtitle="Most severe first"
         term="rpi"
         actions={
-          <span className="text-[11.5px] font-mono font-bold px-1.5 py-0.5 bg-secondary border border-border text-muted-foreground rounded-full">
+          <span className="text-[12px] font-mono font-bold px-2 py-0.5 bg-secondary border border-border text-muted-foreground rounded-full">
             {filteredAlerts.length} of {alerts.length}
           </span>
         }
@@ -94,14 +102,14 @@ export function ExtremeWeatherPage() {
             <button
               type="button"
               onClick={() => setSeverityFilter('all')}
-              className={`min-h-[44px] sm:min-h-[36px] py-2 px-3 text-xs font-mono transition-colors duration-100 flex items-center gap-1.5 rounded-sm ${
+              className={`min-h-[44px] pointer-fine:min-h-[36px] py-1.5 px-3 text-xs font-mono transition-colors duration-100 flex items-center gap-1.5 rounded-sm touch-manipulation ${
                 severityFilter === 'all'
                   ? 'bg-card text-foreground font-bold border border-border'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <span>All</span>
-              <span className="text-[11.5px] px-1 bg-secondary text-muted-foreground font-mono rounded-full">
+              <span className="text-[12px] px-1 bg-secondary text-muted-foreground font-mono rounded-full">
                 {alerts.length}
               </span>
             </button>
@@ -109,7 +117,7 @@ export function ExtremeWeatherPage() {
             <button
               type="button"
               onClick={() => setSeverityFilter('danger')}
-              className={`min-h-[44px] sm:min-h-[36px] py-2 px-3 text-xs font-mono transition-colors duration-100 flex items-center gap-1.5 rounded-sm ${
+              className={`min-h-[44px] pointer-fine:min-h-[36px] py-1.5 px-3 text-xs font-mono transition-colors duration-100 flex items-center gap-1.5 rounded-sm touch-manipulation ${
                 severityFilter === 'danger'
                   ? 'bg-destructive text-white font-bold'
                   : 'text-destructive hover:bg-destructive/10'
@@ -117,7 +125,7 @@ export function ExtremeWeatherPage() {
             >
               <span className={`w-2.5 h-1.5 rounded-xs shrink-0 ${severityFilter === 'danger' ? 'bg-white' : 'bg-destructive'}`} />
               <span>Red</span>
-              <span className={`text-[11.5px] px-1 font-mono rounded-full ${
+              <span className={`text-[12px] px-1 font-mono rounded-full ${
                 severityFilter === 'danger' ? 'bg-white/20 text-white' : 'bg-destructive/10 text-destructive'
               }`}>
                 {redCount}
@@ -127,7 +135,7 @@ export function ExtremeWeatherPage() {
             <button
               type="button"
               onClick={() => setSeverityFilter('warning')}
-              className={`min-h-[44px] sm:min-h-[36px] py-2 px-3 text-xs font-mono transition-colors duration-100 flex items-center gap-1.5 rounded-sm ${
+              className={`min-h-[44px] pointer-fine:min-h-[36px] py-1.5 px-3 text-xs font-mono transition-colors duration-100 flex items-center gap-1.5 rounded-sm touch-manipulation ${
                 severityFilter === 'warning'
                   ? 'bg-warning text-white font-bold'
                   : 'text-foreground hover:bg-warning/10'
@@ -135,7 +143,7 @@ export function ExtremeWeatherPage() {
             >
               <span className={`w-2.5 h-1.5 rounded-xs shrink-0 ${severityFilter === 'warning' ? 'bg-white' : 'bg-warning'}`} />
               <span>Orange</span>
-              <span className={`text-[11.5px] px-1 font-mono rounded-full ${
+              <span className={`text-[12px] px-1 font-mono rounded-full ${
                 severityFilter === 'warning' ? 'bg-white/20 text-white' : 'bg-card border border-border text-foreground'
               }`}>
                 {orangeCount}
@@ -143,27 +151,16 @@ export function ExtremeWeatherPage() {
             </button>
           </div>
 
-          {/* Statewise Dropdown Filter */}
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none text-muted-foreground">
-              <MapPin size={12} />
-            </div>
-            <select
-              value={selectedState}
-              onChange={(e) => setSelectedState(e.target.value)}
-              className="min-h-[44px] sm:min-h-[36px] text-xs font-mono pl-6 pr-7 py-2 bg-card border border-border text-foreground focus:outline-none focus:border-primary cursor-pointer appearance-none rounded-md"
-            >
-              <option value="all">All States ({alerts.length})</option>
-              {uniqueStates.map(([st, count]) => (
-                <option key={st} value={st}>
-                  {st} ({count})
-                </option>
-              ))}
-            </select>
-            <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-muted-foreground">
-              <ChevronDown size={12} />
-            </div>
-          </div>
+          {/* Statewise Combobox Filter */}
+          <Combobox
+            options={stateOptions}
+            value={selectedState}
+            onValueChange={setSelectedState}
+            label="Filter alerts by state"
+            placeholder="All States"
+            searchPlaceholder="Filter states..."
+            triggerClassName="min-h-[44px] pointer-fine:min-h-[36px] pointer-fine:h-9 w-full sm:w-48 font-mono text-xs"
+          />
 
           {/* Reset Button */}
           {(severityFilter !== 'all' || selectedState !== 'all') && (
@@ -173,10 +170,10 @@ export function ExtremeWeatherPage() {
                 setSeverityFilter('all');
                 setSelectedState('all');
               }}
-              className="px-2 py-1.5 border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground text-xs font-mono flex items-center gap-1 transition-colors duration-100 rounded-md"
+              className="min-h-[44px] pointer-fine:min-h-[36px] px-3 border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground text-xs font-mono flex items-center gap-1 transition-colors duration-100 rounded-md touch-manipulation"
               title="Reset filters"
             >
-              <RotateCcw size={11} />
+              <RotateCcw size={12} />
               <span>Reset</span>
             </button>
           )}
@@ -189,8 +186,8 @@ export function ExtremeWeatherPage() {
               <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-success" />
               <h4 className="text-[14px] font-medium text-foreground">Nothing to act on here</h4>
               <p className="mt-1 max-w-sm mx-auto text-[12.5px] leading-relaxed text-muted-foreground">
-                Nothing crossed a danger threshold here this cycle. That is an all-clear, not a gap —
-                the next check runs at 06 UTC.
+                Nothing crossed a danger threshold here this cycle. That is an all-clear, not a gap.
+                The next check runs at 06 UTC.
               </p>
               <button
                 type="button"
@@ -198,7 +195,7 @@ export function ExtremeWeatherPage() {
                   setSeverityFilter('all');
                   setSelectedState('all');
                 }}
-                className="mt-3 px-3 py-1 rounded-md bg-card text-foreground text-xs font-medium hover:bg-accent border border-border transition-colors duration-100"
+                className="mt-3 min-h-[44px] pointer-fine:min-h-[36px] px-4 rounded-md bg-card text-foreground text-xs font-medium hover:bg-accent border border-border transition-colors duration-100 touch-manipulation"
               >
                 Show all alerts
               </button>
@@ -214,7 +211,7 @@ export function ExtremeWeatherPage() {
                       type="button"
                       aria-expanded={open}
                       onClick={() => setOpenId(open ? null : alert.id)}
-                      className="flex w-full items-center justify-between gap-3 p-3.5 text-left transition-colors hover:bg-secondary/50"
+                      className="flex min-h-[44px] w-full items-center justify-between gap-3 p-3.5 text-left transition-colors hover:bg-secondary/50 touch-manipulation"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <AlertTriangle size={12} className={`shrink-0 ${isRed ? 'text-destructive' : 'text-warning'}`} />

@@ -1,5 +1,5 @@
 {
-  "cycle_id": "2026-11-29T00:48:05",
+  "cycle_id": "2026-12-07T00:43:35",
   "expected_models": [
     "ecmwf",
     "gfs",
@@ -48,6 +48,6 @@
     "available": 6,
     "fallback": false
   },
-  "forecast_checksum": "sha256:f28730cbe1cff9d3782391f794270596268b2c64fec104ba7315acbbcd7611c3",
+  "forecast_checksum": "sha256:683519edb83c84d1cc221c1fccb9b88b1366ca8bbb50c9bc0b7d2eeda068debf",
   "stale": false
 }

@@ -1,11 +1,14 @@
 'use client';
+import { useMemo } from 'react';
 import type { LeaderboardPayload, LeaderboardMeta, ModelCard, BenchmarkCard } from '@/lib/api';
-import type { LeaderboardState, LeaderboardMeasure } from './types';
+import type { LeaderboardState, LeaderboardMeasure, LeaderboardView } from './types';
 import { CATEGORY_VARIABLE, VARIABLE_UNIT } from './types';
 import { RankingTable } from './RankingTable';
 import { ParetoView } from './ParetoView';
 import { PodiumMatrix } from './PodiumMatrix';
 import { LoadingState } from '@/components/ui/LoadingState';
+import { AnimatedTabs } from '@/components/ui/animated-tabs';
+import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 
 interface BenchProps {
   state: LeaderboardState;
@@ -35,7 +38,13 @@ export function Bench({
   const unit = VARIABLE_UNIT[activeVariable] || '';
 
   // Published windows from meta or fallback
-  const publishedWindows = meta?.windows_published || [7, 14, 30];
+  const windowTabs = useMemo(() => {
+    const publishedWindows = meta?.windows_published || [7, 14, 30];
+    return [
+      { id: 'full', label: 'Full' },
+      ...publishedWindows.map((days) => ({ id: String(days), label: `${days}d` })),
+    ];
+  }, [meta?.windows_published]);
 
   // Primary operational thresholds
   const thresholdOptions =
@@ -47,73 +56,66 @@ export function Bench({
 
   const leadOptions = [1, 2, 3];
 
+  const geoOptions: ComboboxOption[] = useMemo(
+    () => [
+      { value: 'IN', label: 'All India (National Pool)', group: 'Aggregate' },
+      ...cities.map((c) => ({ value: c.city, label: c.city, group: 'Stations' })),
+    ],
+    [cities]
+  );
+
+  const viewTabs: readonly { id: LeaderboardView; label: string }[] = [
+    { id: 'ranking', label: 'Ranking' },
+    { id: 'pareto', label: 'Pareto' },
+  ];
+
+  const measureTabs: readonly { id: LeaderboardMeasure; label: string }[] = [
+    { id: 'accuracy', label: 'Accuracy' },
+    { id: 'extreme', label: 'Extremes' },
+    { id: 'lead', label: 'Lead time' },
+  ];
+
   return (
     <div id="leaderboard-bench" className="space-y-4 sm:space-y-5">
       {/* Bench Controls Strip */}
-      <div className="rounded-xl border border-border bg-card p-3 sm:p-5 shadow-2xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-lg border border-border bg-card p-3 sm:p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Left Controls: Geography & Window */}
           <div className="flex flex-wrap items-center gap-3">
-            {/* Geography Select */}
+            {/* Geography Combobox */}
             <div className="flex items-center gap-2">
-              <label
-                htmlFor="geo-select"
-                className="text-xs font-mono text-muted-foreground whitespace-nowrap"
-              >
-                Scope:
-              </label>
-              <select
-                id="geo-select"
+              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                Scope
+              </span>
+              <Combobox
+                options={geoOptions}
                 value={state.geo}
-                onChange={(e) => onChange({ geo: e.target.value })}
-                className="h-9 min-h-[44px] lg:min-h-0 rounded-md border border-border bg-background px-3 py-1 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
-              >
-                <option value="IN">All India (National Pool)</option>
-                {cities.map((c) => (
-                  <option key={c.city} value={c.city}>
-                    {c.city}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(geo) => onChange({ geo })}
+                label="Scope"
+                placeholder="Select scope"
+                searchPlaceholder="Filter 45 stations..."
+                triggerClassName="w-56 font-mono text-xs"
+              />
             </div>
 
             {/* Window Tabs (Disabled in Pareto view) */}
-            <div className="flex items-center gap-1.5 border-l border-border/60 pl-3">
-              <span className="text-xs font-mono text-muted-foreground hidden sm:inline">
-                Window:
+            <div className="flex items-center gap-2 sm:border-l sm:border-border sm:pl-3">
+              <span className="text-xs font-medium text-muted-foreground hidden sm:inline">
+                Window
               </span>
               {state.view === 'pareto' ? (
-                <span className="text-xs font-mono text-muted-foreground px-2 py-1 rounded-md bg-muted/40 border border-border">
+                <span className="text-xs font-mono text-muted-foreground px-2.5 py-1.5 rounded-md bg-muted border border-border">
                   Full window
                 </span>
               ) : (
-                <div className="flex items-center rounded-md border border-border bg-muted/30 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => onChange({ window: 'full' })}
-                    className={`h-8 min-h-[44px] lg:min-h-0 px-2.5 rounded-sm text-xs font-mono transition-all cursor-pointer ${
-                      state.window === 'full'
-                        ? 'gradient-animated-ocean text-white shadow-2xs font-semibold'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    Full
-                  </button>
-                  {publishedWindows.map((days) => (
-                    <button
-                      key={days}
-                      type="button"
-                      onClick={() => onChange({ window: days })}
-                      className={`h-8 min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 px-2.5 rounded-sm text-xs font-mono transition-all cursor-pointer ${
-                        state.window === days
-                          ? 'gradient-animated-ocean text-white shadow-2xs font-semibold'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      {days}d
-                    </button>
-                  ))}
-                </div>
+                <AnimatedTabs
+                  tabs={windowTabs}
+                  activeTab={String(state.window)}
+                  onChange={(id) => onChange({ window: id === 'full' ? 'full' : Number(id) })}
+                  layoutId="bench-window"
+                  size="sm"
+                  ariaLabel="Evaluation window"
+                />
               )}
             </div>
           </div>
@@ -121,59 +123,33 @@ export function Bench({
           {/* Right Controls: View Switch & Measure Switch (Variable category only) */}
           {!isOverall && (
             <div className="flex flex-wrap items-center gap-3">
-              {/* View as: Ranking | Pareto */}
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-mono text-muted-foreground hidden sm:inline">
-                  View:
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-muted-foreground hidden sm:inline">
+                  View
                 </span>
-                <div className="flex items-center rounded-md border border-border bg-muted/30 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => onChange({ view: 'ranking' })}
-                    className={`h-8 min-h-[44px] lg:min-h-0 px-3 rounded-sm text-xs font-mono transition-all cursor-pointer ${
-                      state.view === 'ranking'
-                        ? 'gradient-animated-ocean text-white shadow-2xs font-semibold'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    Ranking
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChange({ view: 'pareto' })}
-                    className={`h-8 min-h-[44px] lg:min-h-0 px-3 rounded-sm text-xs font-mono transition-all cursor-pointer ${
-                      state.view === 'pareto'
-                        ? 'gradient-animated-ocean text-white shadow-2xs font-semibold'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    Pareto
-                  </button>
-                </div>
+                <AnimatedTabs
+                  tabs={viewTabs}
+                  activeTab={state.view}
+                  onChange={(view) => onChange({ view })}
+                  layoutId="bench-view"
+                  size="sm"
+                  ariaLabel="Scorecard view"
+                />
               </div>
 
-              {/* Measure Switch (Ranking View only) */}
               {state.view === 'ranking' && (
-                <div className="flex items-center gap-1.5 border-l border-border/60 pl-3">
-                  <span className="text-xs font-mono text-muted-foreground hidden sm:inline">
-                    Measure:
+                <div className="flex items-center gap-2 sm:border-l sm:border-border sm:pl-3">
+                  <span className="text-xs font-medium text-muted-foreground hidden sm:inline">
+                    Measure
                   </span>
-                  <div className="flex items-center rounded-md border border-border bg-muted/30 p-0.5">
-                    {(['accuracy', 'extreme', 'lead'] as LeaderboardMeasure[]).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => onChange({ measure: m })}
-                        className={`h-8 min-h-[44px] lg:min-h-0 px-2.5 rounded-sm text-xs font-mono capitalize transition-all cursor-pointer ${
-                          state.measure === m
-                            ? 'gradient-animated-ocean text-white shadow-2xs font-semibold'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                      >
-                        {m === 'extreme' ? 'Extremes' : m === 'lead' ? 'Lead time' : 'Accuracy'}
-                      </button>
-                    ))}
-                  </div>
+                  <AnimatedTabs
+                    tabs={measureTabs}
+                    activeTab={state.measure}
+                    onChange={(measure) => onChange({ measure })}
+                    layoutId="bench-measure"
+                    size="sm"
+                    ariaLabel="Score measure"
+                  />
                 </div>
               )}
             </div>
@@ -182,8 +158,8 @@ export function Bench({
 
         {/* Secondary Context Row: Threshold / Lead Days Chips */}
         {!isOverall && state.view === 'ranking' && (state.measure === 'extreme' || state.measure === 'lead') && (
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/40 text-xs font-mono">
-            <span className="text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-border text-xs font-mono">
+            <span className="text-muted-foreground font-sans">
               {state.measure === 'extreme' ? 'Operational threshold:' : 'Forecast lead time:'}
             </span>
             {state.measure === 'extreme' &&
@@ -192,10 +168,10 @@ export function Bench({
                   key={t}
                   type="button"
                   onClick={() => onChange({ threshold: t })}
-                  className={`h-7 min-h-[44px] lg:min-h-0 px-2.5 rounded-md border transition-all cursor-pointer ${
+                  className={`min-h-[44px] pointer-fine:min-h-[32px] px-3 rounded-md border transition-colors cursor-pointer touch-manipulation ${
                     state.threshold === t
-                      ? 'border-primary bg-primary/10 text-primary font-semibold'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                      ? 'border-action/30 bg-action-soft text-action-hover font-semibold'
+                      : 'border-border bg-card text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   ≥ {t} {unit}
@@ -208,10 +184,10 @@ export function Bench({
                   key={ld}
                   type="button"
                   onClick={() => onChange({ lead: ld })}
-                  className={`h-7 min-h-[44px] lg:min-h-0 px-2.5 rounded-md border transition-all cursor-pointer ${
+                  className={`min-h-[44px] pointer-fine:min-h-[32px] px-3 rounded-md border transition-colors cursor-pointer touch-manipulation ${
                     state.lead === ld
-                      ? 'border-primary bg-primary/10 text-primary font-semibold'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                      ? 'border-action/30 bg-action-soft text-action-hover font-semibold'
+                      : 'border-border bg-card text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   Day {ld} (D+{ld})
@@ -227,8 +203,8 @@ export function Bench({
       ) : isLoading ? (
         <LoadingState label="Loading scorecard" rows={4} className="min-h-[180px]" />
       ) : isError ? (
-        <div className="rounded-lg border border-border bg-card p-8 text-center text-sm font-mono text-muted-foreground">
-          Leaderboard unavailable — run ai/benchmark.py to publish outputs/leaderboard.csv.
+        <div className="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+          Leaderboard unavailable. Run <span className="font-mono">ai/benchmark.py</span> to publish <span className="font-mono">outputs/leaderboard.csv</span>.
         </div>
       ) : state.view === 'pareto' ? (
         <ParetoView

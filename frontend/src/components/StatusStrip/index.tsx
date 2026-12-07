@@ -30,25 +30,25 @@ function EngineChip({
     return (
       <span className="inline-flex items-center gap-1.5">
         <Satellite size={13} className="text-warning" />
-        <span className="text-[12px] font-semibold tracking-[0.01em] text-warning">Connecting</span>
+        <span className="text-[12px] font-semibold text-warning">Connecting</span>
       </span>
     );
   }
   if (isError) {
     return (
       <span className="inline-flex items-center gap-1.5">
-        <span className="text-[12px] font-semibold tracking-[0.01em] text-destructive">Standby</span>
+        <span className="text-[12px] font-semibold text-destructive">Standby</span>
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="text-[12px] font-semibold tracking-[0.01em] text-foreground">Operational</span>
+      <span className="text-[12px] font-semibold text-foreground">Operational</span>
     </span>
   );
 }
 
-export function StatusStrip() {
+export function StatusStrip({ onlyAlert = false }: { onlyAlert?: boolean } = {}) {
   const [metadata, setMetadata] = useState<MetadataRecord>({
     last_updated: '',
     cities: 0,
@@ -117,11 +117,15 @@ export function StatusStrip() {
       });
   };
 
+  if (onlyAlert && !isWakingUp && !isError) {
+    return null;
+  }
+
   const cityCount = metadata.cities ?? metadata.city_count ?? 0;
   const modelCount = metadata.models ?? metadata.model_count ?? 0;
 
   return (
-    <div className="mb-6 border-b border-border bg-card">
+    <div className="mb-6 border-b border-border">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 py-2.5 text-xs">
         <EngineChip isWakingUp={isWakingUp} isError={isError} />
 
@@ -133,43 +137,41 @@ export function StatusStrip() {
           {isWakingUp
             ? 'Starting the weather engine — this can take up to 60 seconds.'
             : isError
-            ? statusMessage || 'Server is waking up. Please try again.'
-            : null}
+              ? statusMessage || 'Server is waking up. Please try again.'
+              : null}
         </span>
 
         <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono">
           <span className="flex items-center gap-1.5">
-            <span className="text-[12px] font-semibold tracking-[0.01em] text-muted-foreground font-sans">
+            <span className="text-[12px] font-semibold text-muted-foreground font-sans">
               Stations
             </span>
-            <span className="text-foreground">{cityCount || '—'}</span>
+            <span className="text-foreground tabular-nums">{cityCount || '—'}</span>
           </span>
 
           <span className="flex items-center gap-1.5">
-            <span className="text-[12px] font-semibold tracking-[0.01em] text-muted-foreground font-sans">
+            <span className="text-[12px] font-semibold text-muted-foreground font-sans">
               Models
             </span>
-            <span className="text-foreground flex items-center gap-1">
+            <span className="text-foreground flex items-center gap-1 tabular-nums">
               {modelCount || '—'}
-              {/* The strip sits directly under the fixed TopBar, so a pseudo-element
-                  tap zone is clipped on its top edge; the phone-only 44px box keeps
-                  the glyph a real touch target. */}
-              <Explain term="models" className="min-h-11 min-w-11 justify-center sm:min-h-0 sm:min-w-0" />
+              <Explain term="models" className="min-h-11 min-w-11 justify-center pointer-fine:min-h-0 pointer-fine:min-w-0" />
             </span>
           </span>
 
           <span className="hidden sm:flex items-center gap-1.5">
-            <span className="text-[12px] font-semibold tracking-[0.01em] text-muted-foreground font-sans">
+            <span className="text-[12px] font-semibold text-muted-foreground font-sans">
               Cycle
             </span>
-            <span className="text-foreground">{formatCycle(metadata.last_updated)}</span>
+            <span className="text-foreground tabular-nums">{formatCycle(metadata.last_updated)}</span>
           </span>
 
           <button
             type="button"
             onClick={handleManualRefresh}
+            aria-label="Refresh forecast status"
             title="Refresh status"
-            className="relative flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-md transition-colors sm:min-h-0 sm:min-w-0 after:absolute after:-inset-3 after:content-['']"
+            className="relative flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-md transition-colors pointer-fine:min-h-0 pointer-fine:min-w-0 after:absolute after:-inset-3 after:content-['']"
           >
             <RefreshCw size={13} className={isRefreshing ? 'animate-spin text-action' : ''} />
           </button>
