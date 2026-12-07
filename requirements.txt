@@ -7,3 +7,6 @@ scikit-learn>=1.3.0
 joblib>=1.3.0
 requests>=2.31.0
 flask-cors>=4.0.0
+
+# Test dependency: CI runs `pytest tests/ -x -q` against this install.
+pytest>=8.0.0

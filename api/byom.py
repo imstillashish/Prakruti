@@ -21,12 +21,13 @@ beyond the demo.
 """
 import os
 import re
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
 
 from ai.blending import renormalize_blend
-from ai.model_registry import BUILT_IN_MODELS, RENAME_MAP
+from ai.model_registry import BUILT_IN_MODELS, RENAME_MAP, normalize_model
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -158,10 +159,64 @@ def _existing_skill() -> pd.DataFrame | None:
 
 
 def _weights_table() -> pd.DataFrame | None:
+    """Per-(city, variable, model) blend weights.
+
+    The pipeline writes outputs/model_weights.csv, but that file is
+    gitignored, so a deployed instance never has it. The weights are a pure
+    function of the committed outputs/skill_scores.csv (inverse-RMSE within
+    each city/variable group), so they are recomputed from that when the
+    pipeline artifact is absent.
+    """
     path = os.path.join(OUTPUTS_DIR, "model_weights.csv")
-    if not os.path.exists(path):
+    if os.path.exists(path):
+        return pd.read_csv(path)
+
+    skill = _existing_skill()
+    if skill is None:
         return None
-    return pd.read_csv(path)
+
+    frame = skill.copy()
+    frame["inv_rmse"] = 1.0 / (frame["rmse"] + EPSILON)
+    total = frame.groupby(["city", "variable"])["inv_rmse"].transform("sum")
+    frame["weight"] = (frame["inv_rmse"] / total).round(6)
+    return frame[["city", "variable", "model", "weight"]]
+
+
+@lru_cache(maxsize=1)
+def _history_pairs() -> pd.DataFrame | None:
+    """The (city, datetime) x (model, variable) history the blend is fitted on.
+
+    The pipeline keeps this in outputs/interim/pairs_blend.csv, which is
+    gitignored. The committed data/forecast_history.csv and
+    data/actual_history.csv carry the same rows, so the table is rebuilt from
+    them when the pipeline artifact is absent. Rebuilt once per process: the
+    preview only ever reads a handful of cities from it.
+    """
+    path = os.path.join(OUTPUTS_DIR, "interim", "pairs_blend.csv")
+    if os.path.exists(path):
+        pairs = pd.read_csv(path, low_memory=False)
+        pairs["datetime"] = pd.to_datetime(pairs["datetime"]).dt.strftime(STAMP)
+        return pairs
+
+    forecast_path = os.path.join(DATA_DIR, "forecast_history.csv")
+    actual_path = os.path.join(DATA_DIR, "actual_history.csv")
+    if not (os.path.exists(forecast_path) and os.path.exists(actual_path)):
+        return None
+
+    forecast = pd.read_csv(forecast_path)
+    actual = pd.read_csv(actual_path)
+    forecast["model"] = forecast["model"].map(normalize_model)
+    for frame in (forecast, actual):
+        frame["datetime"] = pd.to_datetime(frame["datetime"]).dt.strftime(STAMP)
+
+    pivot = forecast.pivot(
+        index=["city", "datetime"],
+        columns="model",
+        values=["temperature", "rainfall", "wind_speed"],
+    )
+    pivot.columns = [f"{variable}_{model}" for variable, model in pivot.columns]
+    pivot = pivot.reset_index()
+    return pivot.merge(actual, on=["city", "datetime"], how="inner")
 
 
 def measure(staged: pd.DataFrame):
@@ -260,13 +315,11 @@ def blend_preview(staged: pd.DataFrame, weights: dict, model_id: str):
     only by the model's presence. Returns None when the historical pairs the
     blend is fitted on are not on disk.
     """
-    pairs_path = os.path.join(OUTPUTS_DIR, "interim", "pairs_blend.csv")
+    pairs = _history_pairs()
     table = _weights_table()
-    if not pairs_path or not os.path.exists(pairs_path) or table is None or not weights:
+    if pairs is None or table is None or not weights:
         return None
 
-    pairs = pd.read_csv(pairs_path, low_memory=False)
-    pairs["datetime"] = pd.to_datetime(pairs["datetime"]).dt.strftime(STAMP)
     overlap = pairs.merge(staged, on=["city", "datetime"], how="inner")
     if overlap.empty:
         return None

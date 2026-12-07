@@ -7,7 +7,7 @@ Thanks for your interest. This is an active project — PRs are welcome.
 ```bash
 git clone https://github.com/imstillashish/Prakruti.git
 cd Prakruti
-make dev          # starts both API (port 5000) and dashboard (port 3000)
+make dev          # starts both API (port 5001) and dashboard (port 3000)
 ```
 
 ## Workflow
