@@ -1,45 +1,44 @@
 {
-  "cycle_id": "2026-12-07T00:43:35",
-  "previous_cycle_id": "2026-12-07T00:26:29",
+  "cycle_id": "2026-12-08T06:32:33",
+  "previous_cycle_id": "2026-12-07T00:43:35",
   "available": true,
   "quantile_shift": {
     "temperature": {
-      "p10": -0.2181,
-      "p50": -0.1608,
-      "p90": -0.1036
+      "p10": -0.0256,
+      "p50": -0.0376,
+      "p90": -0.0497
     },
     "rainfall": {
-      "p10": -0.0001,
-      "p50": -0.0,
-      "p90": -0.0004
+      "p10": 0.0014,
+      "p50": 0.0103,
+      "p90": 0.0273
     },
     "wind_speed": {
-      "p10": -0.0376,
-      "p50": -0.0382,
-      "p90": -0.0131
+      "p10": -0.4613,
+      "p50": -0.5001,
+      "p90": -0.4506
     }
   },
   "biggest_p50_mover": {
     "temperature": {
-      "city": "Delhi",
-      "delta": -1.9678
+      "city": "Patna",
+      "delta": -1.6049
     },
     "rainfall": {
       "city": "Srinagar",
-      "delta": -0.1272
+      "delta": 0.3741
     },
     "wind_speed": {
-      "city": "Patna",
-      "delta": -5.2824
+      "city": "Lucknow",
+      "delta": -6.242
     }
   },
   "confidence_shifts": {
     "upgraded": 2,
-    "downgraded": 3,
+    "downgraded": 2,
     "transitions": {
-      "High->Medium": 1,
-      "Medium->High": 2,
-      "Very High->High": 2
+      "High->Medium": 2,
+      "High->Very High": 2
     }
   },
   "models_recovered": [],
