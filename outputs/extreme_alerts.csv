@@ -1,4 +1,5 @@
 city,datetime,event,severity,forecast_value,threshold
-Goa,2026-12-09 14:00:00,High Temperature,Moderate,35.26,35
-Goa,2026-12-10 13:00:00,High Temperature,Moderate,35.19,35
-Goa,2026-12-10 14:00:00,High Temperature,Moderate,35.18,35
+Goa,2026-12-09 13:00:00,High Temperature,Moderate,35.06,35
+Goa,2026-12-09 14:00:00,High Temperature,Moderate,35.21,35
+Goa,2026-12-10 13:00:00,High Temperature,Moderate,35.34,35
+Goa,2026-12-10 14:00:00,High Temperature,Moderate,35.27,35
